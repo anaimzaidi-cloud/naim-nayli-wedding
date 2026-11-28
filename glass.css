@@ -5,11 +5,14 @@
    ===================================================================== */
 
 .theme-glass {
-  --glass-bg: rgba(255, 251, 244, .42);
+  --glass-bg: rgba(255, 251, 244, .76);
   --glass-bg-strong: rgba(255, 251, 244, .62);
   --glass-tint-jade: rgba(31, 122, 111, .72);
   --glass-border: rgba(255, 255, 255, .65);
-  --glass-blur: blur(28px) saturate(185%);
+  --glass-blur: blur(36px) saturate(160%);
+  /* darker text for readability on glass */
+  --ink: #2a1520;
+  --muted: #5a4640;
   --glass-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 -1px 0 rgba(255,255,255,.25) inset,
                   0 18px 40px -12px rgba(43, 20, 33, .28), 0 4px 12px -4px rgba(43, 20, 33, .12);
 }
@@ -59,7 +62,7 @@
 .theme-glass .hero-body::after {
   content: ""; display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   width: auto; height: auto; border: 0;
-  background: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.08) 28%, transparent 45%, transparent 75%, rgba(255,255,255,.18) 100%);
+  background: linear-gradient(160deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 22%, transparent 80%, rgba(255,255,255,.12) 100%);
 }
 
 /* ---------- Cover ---------- */
@@ -90,7 +93,7 @@
 }
 .theme-glass .arch-inner {
   border-radius: 220px 220px 34px 34px;
-  background: rgba(255, 251, 244, .5);
+  background: rgba(255, 251, 244, .72);
   outline: 1px solid rgba(255,255,255,.5);
   outline-offset: -12px;
   box-shadow: var(--glass-shadow), 0 40px 80px -20px rgba(20, 60, 55, .45);
@@ -113,7 +116,7 @@
   position: relative;
   border-radius: 36px;
   padding: 60px 22px 54px;
-  background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.7), rgba(255,251,244,.35) 60%, rgba(248,215,224,.35));
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.88), rgba(255,251,244,.72) 60%, rgba(248,215,224,.6));
 }
 .theme-glass .couple-short { text-shadow: 0 2px 14px rgba(255,255,255,.8); }
 
@@ -136,8 +139,8 @@
 .theme-glass .contact,
 .theme-glass .group-banner,
 .theme-glass .done-slot {
-  background: rgba(255,255,255,.45);
-  border: 1px solid rgba(255,255,255,.7);
+  background: rgba(255,255,255,.72);
+  border: 1px solid rgba(255,255,255,.85);
   border-radius: 20px;
   box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 6px 16px -8px rgba(43,20,33,.2);
 }
@@ -182,8 +185,8 @@
 .theme-glass input,
 .theme-glass select,
 .theme-glass textarea {
-  background: rgba(255,255,255,.55);
-  border: 1px solid rgba(255,255,255,.85);
+  background: rgba(255,255,255,.82);
+  border: 1px solid rgba(255,255,255,.9);
   border-radius: 16px;
   box-shadow: 0 1px 2px rgba(43,20,33,.08) inset;
 }
@@ -191,10 +194,16 @@
 .theme-glass select:focus,
 .theme-glass textarea:focus { background: rgba(255,255,255,.8); border-color: var(--teal); box-shadow: 0 0 0 4px rgba(63,167,160,.2); }
 
+.theme-glass .phone-field .cc {
+  background: rgba(31,122,111,.12); border: 1px solid rgba(255,255,255,.85); border-right: 0;
+  border-radius: 16px 0 0 16px; color: var(--jade-dark);
+}
+.theme-glass .phone-field input { border-radius: 0 16px 16px 0; }
+
 /* iOS-style segmented control */
 .theme-glass .segmented {
   gap: 4px; padding: 4px; border-radius: 18px;
-  background: rgba(255,255,255,.35);
+  background: rgba(255,255,255,.6);
   border: 1px solid rgba(255,255,255,.7);
   box-shadow: 0 1px 3px rgba(43,20,33,.08) inset;
 }
@@ -211,8 +220,8 @@
 }
 
 .theme-glass .slot {
-  background: rgba(255,255,255,.45);
-  border: 1px solid rgba(255,255,255,.8);
+  background: rgba(255,255,255,.75);
+  border: 1px solid rgba(255,255,255,.9);
   border-radius: 18px;
   overflow: hidden;
   transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .2s;
@@ -236,7 +245,7 @@
 
 /* ---------- Floating glass tab bar ---------- */
 .theme-glass .bottom-nav {
-  background: rgba(255, 251, 244, .5);
+  background: rgba(255, 251, 244, .72);
   border-radius: 999px;
   padding: 6px;
   bottom: 14px;
@@ -245,6 +254,17 @@
 .theme-glass .bottom-nav a:hover { background: rgba(255,255,255,.6); }
 .theme-glass .bottom-nav a:active { transform: scale(.92); }
 .theme-glass .bottom-nav a b { font-weight: 600; }
+
+/* ---------- Readability: thin/light text gets more weight & contrast ---------- */
+.theme-glass .with,
+.theme-glass .amp { color: #9a7420; font-weight: 600; }
+.theme-glass .verse { color: #4a3832; font-size: 1rem; }
+.theme-glass .person-parents { color: #4a3832; font-size: .92rem; }
+.theme-glass .muted { color: var(--muted); }
+.theme-glass .slot .slot-left { color: var(--jade-dark); font-weight: 600; }
+.theme-glass .info h3,
+.theme-glass .field > span,
+.theme-glass .eyebrow { color: var(--jade-dark); }
 
 /* ---------- Icon medallions: jade glass orb with gold rim ---------- */
 .theme-glass .info-icon {

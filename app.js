@@ -298,7 +298,7 @@
 
   function fillForm(m) {
     F.name.value = m.name || '';
-    F.phone.value = m.phone || '';
+    F.phone.value = formatMY(m.phone);
     F.attending.value = m.attending || 'yes';
     F.side.value = m.side || 'groom';
     if (m.relation) F.relation.value = m.relation;
@@ -307,18 +307,40 @@
     setAttendingUI(); renderSlots();
   }
 
+  // ---------- Malaysian phone (+60) formatting ----------
+  // Digits after +60, e.g. "0123456789" / "+60123456789" / "12-345 6789" -> "123456789"
+  const myDigits = (v) => String(v || '').replace(/\D/g, '').replace(/^(60|0)+/, '').slice(0, 10);
+  function formatMY(v) {
+    const d = myDigits(v);
+    if (!d) return '';
+    // Mobile: 1X-XXX XXXX, or 11-XXXX XXXX. Landline: area code (1 digit, 2 for 8X Sabah/Sarawak) - XXX XXXX
+    const head = d[0] === '1' || d[0] === '8' ? 2 : 1;
+    const mid = d.startsWith('11') ? 4 : 3;
+    const a = d.slice(0, head), b = d.slice(head, head + mid), c = d.slice(head + mid, head + mid + 4);
+    return a + (b ? '-' + b : '') + (c ? ' ' + c : '');
+  }
+  F.phone.addEventListener('input', (e) => {
+    const el = e.target;
+    // Keep the caret after the same number of digits it was after before formatting
+    const digitsBefore = myDigits(el.value.slice(0, el.selectionStart)).length;
+    el.value = formatMY(el.value);
+    let pos = 0, seen = 0;
+    while (pos < el.value.length && seen < digitsBefore) { if (/\d/.test(el.value[pos])) seen++; pos++; }
+    el.setSelectionRange(pos, pos);
+  });
+
   const showError = (msg) => { const el = $('#formError'); el.textContent = msg; el.hidden = !msg; };
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     showError('');
     const data = {
-      name: F.name.value.trim(), phone: F.phone.value.trim(), attending: F.attending.value,
+      name: F.name.value.trim(), phone: '0' + myDigits(F.phone.value), attending: F.attending.value,
       side: F.side.value, relation: F.relation.value, pax: getPax(),
       slot: ($('input[name="slot"]:checked') || {}).value || '', message: F.message.value.trim(),
       group: state.group ? state.group.code : ''
     };
-    if (!data.name || API.normPhone(data.phone).length < 9) return showError(t('err_required'));
+    if (!data.name || data.phone.length < 9) return showError(t('err_required'));
     if (data.attending === 'yes' && !data.slot) return showError(t('err_slot'));
     if (data.attending === 'no') { data.pax = 0; data.slot = ''; }
 

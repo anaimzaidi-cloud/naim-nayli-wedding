@@ -184,7 +184,10 @@
         </label>
         <label class="field">
           <span data-i18n="f_phone">No. Telefon</span>
-          <input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="012-3456789">
+          <span class="phone-field">
+            <span class="cc">+60</span>
+            <input name="phone" required type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="12-345 6789">
+          </span>
         </label>
 
         <div class="field">
