@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100" viewBox="0 0 100 100">
+  <defs>
+    <path id="petal" d="M0 -6 C9 -14 9 -28 0 -36 C-9 -28 -9 -14 0 -6Z"/>
+    <path id="leaf" d="M0 -8 C6 -14 6 -22 0 -28 C-6 -22 -6 -14 0 -8Z"/>
+    <g id="corner">
+      <circle r="17" fill="#E7849F"/>
+      <circle r="11" fill="#FBF4E6"/>
+      <circle r="6" fill="#C9466F"/>
+    </g>
+  </defs>
+  <rect width="100" height="100" fill="#FBF4E6"/>
+  <use xlink:href="#corner" x="0" y="0"/>
+  <use xlink:href="#corner" x="100" y="0"/>
+  <use xlink:href="#corner" x="0" y="100"/>
+  <use xlink:href="#corner" x="100" y="100"/>
+  <path d="M50 4 L96 50 L50 96 L4 50Z" fill="none" stroke="#1F7A6F" stroke-width="2.5"/>
+  <path d="M50 11 L89 50 L50 89 L11 50Z" fill="none" stroke="#C9A24B" stroke-width="1.2"/>
+  <g transform="translate(50 50)">
+    <g fill="#3FA7A0">
+      <use xlink:href="#leaf" transform="rotate(45)"/>
+      <use xlink:href="#leaf" transform="rotate(135)"/>
+      <use xlink:href="#leaf" transform="rotate(225)"/>
+      <use xlink:href="#leaf" transform="rotate(315)"/>
+    </g>
+    <g fill="#E7849F" stroke="#C9466F" stroke-width="1">
+      <use xlink:href="#petal"/>
+      <use xlink:href="#petal" transform="rotate(90)"/>
+      <use xlink:href="#petal" transform="rotate(180)"/>
+      <use xlink:href="#petal" transform="rotate(270)"/>
+    </g>
+    <circle r="9" fill="#C9A24B"/>
+    <circle r="4" fill="#7A1F3D"/>
+  </g>
+</svg>

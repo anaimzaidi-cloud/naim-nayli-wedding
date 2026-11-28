@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Wedding Dashboard · Naim &amp; Nayli</title>
+  <link rel="icon" href="assets/tile.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <!-- Login -->
+  <div id="login" class="login">
+    <form id="loginForm" class="login-card">
+      <div class="tile-dot"></div>
+      <h1>Wedding Dashboard</h1>
+      <p class="muted">Naim &amp; Nayli · 5 June 2027</p>
+      <input id="keyInput" type="password" placeholder="Admin key" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p id="loginError" class="error" hidden></p>
+      <p id="demoHint" class="muted small" hidden>Demo mode: admin key is <code>demo</code></p>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand"><div class="tile-dot sm"></div><div><b>Naim &amp; Nayli</b><small id="updated">—</small></div></div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="overview" class="active">Overview</button>
+        <button data-tab="guests">Guests</button>
+        <button data-tab="groups">Groups &amp; Links</button>
+        <button data-tab="checkin">Check-in</button>
+      </nav>
+      <div class="actions">
+        <a class="btn ghost" href="index.html" target="_blank">View invitation</a>
+        <button class="btn ghost" id="refreshBtn">Refresh</button>
+        <button class="btn ghost" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section data-panel="overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Arrival slots</h2>
+              <span class="muted small">Pax confirmed vs capacity — edit capacity and press Save</span>
+            </div>
+            <div id="slotStats"></div>
+            <div class="inline-form">
+              <label>Default capacity <input type="number" id="defaultCap" min="0"></label>
+              <button class="btn" id="saveDefaultCap">Save</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>By side</h2></div>
+            <div id="sideStats"></div>
+            <div class="panel-head mt"><h2>By relationship</h2></div>
+            <div id="relationStats"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>By group / invitation link</h2><span class="muted small">Where your guests came from</span></div>
+          <div class="table-wrap"><table id="groupStats"></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Slot × side matrix (pax)</h2></div>
+          <div class="table-wrap"><table id="matrix"></table></div>
+        </div>
+      </section>
+
+      <!-- GUESTS -->
+      <section data-panel="guests" hidden>
+        <div class="panel">
+          <div class="filters">
+            <input id="fSearch" placeholder="Search name / phone / message">
+            <select id="fAttending"><option value="">All responses</option><option value="yes">Attending</option><option value="no">Not attending</option></select>
+            <select id="fSide"><option value="">Both sides</option><option value="groom">Groom</option><option value="bride">Bride</option></select>
+            <select id="fSlot"></select>
+            <select id="fGroup"></select>
+            <select id="fChecked"><option value="">Any check-in</option><option value="1">Checked in</option><option value="0">Not checked in</option></select>
+            <button class="btn" id="exportBtn">Export CSV</button>
+          </div>
+          <p class="muted small" id="guestSummary"></p>
+          <div class="table-wrap"><table id="guestTable" class="guests"></table></div>
+        </div>
+      </section>
+
+      <!-- GROUPS -->
+      <section data-panel="groups" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Main invitation links</h2><span class="muted small">For general sharing (no group). Each side's link shows that family as host.</span></div>
+          <div class="table-wrap"><table id="mainLinks"></table></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Create invitation group</h2></div>
+            <p class="muted small">Each group gets its own link. Guests opening it are tagged with the group, the invitation is worded from that side's family, their side is pre-filled and the slot you choose is suggested (they can change it if it's full).</p>
+            <form id="groupForm" class="stack">
+              <label>Group name <input name="gname" required maxlength="60" placeholder="e.g. Rakan sekerja Nayli"></label>
+              <label>Side
+                <select name="gside"><option value="groom">Groom</option><option value="bride">Bride</option></select>
+              </label>
+              <label>Suggested slot <select name="gslot" id="gSlot"></select></label>
+              <label>Note (optional) <input name="gnote" maxlength="200" placeholder="e.g. 40 people, send via WhatsApp group"></label>
+              <button class="btn primary" type="submit">Create group link</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Personal link builder</h2></div>
+            <p class="muted small">Adds the guest's name on the invitation cover ("Kepada: …").</p>
+            <form id="personalForm" class="stack">
+              <label>Guest name <input name="pname" placeholder="e.g. Encik Ahmad & Keluarga"></label>
+              <label>Group <select name="pgroup" id="pGroup"></select></label>
+              <label>Invitation from
+                <select name="phost"><option value="groom">Naim's family (groom side)</option><option value="bride">Nayli's family (bride side)</option></select>
+              </label>
+              <div class="link-out"><input id="personalLink" readonly><button type="button" class="btn" id="copyPersonal">Copy</button></div>
+              <a class="btn wa" id="waPersonal" target="_blank" rel="noopener">Share via WhatsApp</a>
+            </form>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Groups</h2></div>
+          <div class="table-wrap"><table id="groupTable"></table></div>
+        </div>
+      </section>
+
+      <!-- CHECK-IN -->
+      <section data-panel="checkin" hidden>
+        <div class="panel">
+          <div class="filters">
+            <input id="cSearch" class="big" placeholder="Search guest name or phone…">
+            <select id="cSlot"></select>
+          </div>
+          <div class="checkin-summary" id="checkinSummary"></div>
+          <div class="checkin-list" id="checkinList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Walimatul Urus · Naim &amp; Nayli · 5 Jun 2027</title>
+  <meta name="description" content="Jemputan Walimatul Urus Naim &amp; Nayli — Sabtu, 5 Jun 2027, Dewan Kenangan MPSPK, Sungai Petani, Kedah.">
+  <meta property="og:title" content="Walimatul Urus · Naim &amp; Nayli">
+  <meta property="og:description" content="Sabtu, 5 Jun 2027 · Dewan Kenangan (MPSPK), Sungai Petani, Kedah">
+  <meta name="theme-color" content="#1F7A6F">
+  <link rel="icon" href="assets/tile.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="glass.css">
+  <script src="config.js"></script>
+  <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
+</head>
+<body class="locked">
+
+  <!-- ============ ICONS ============ -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <defs>
+      <g id="i-home" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1h3.8v-5.3a1.7 1.7 0 0 1 3.4 0v5.3h3.8a1 1 0 0 0 1-1V9"/>
+      </g>
+      <g id="i-calendar" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/>
+        <path d="M12 18.2s-3.4-2-3.4-4.2a1.85 1.85 0 0 1 3.4-1 1.85 1.85 0 0 1 3.4 1c0 2.2-3.4 4.2-3.4 4.2z" fill="currentColor" stroke="none"/>
+      </g>
+      <g id="i-clock" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>
+      </g>
+      <g id="i-hall" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.8 9.2 12 3.6l9.2 5.6z"/><path d="M4.5 9.2v.9h15v-.9"/>
+        <path d="M6.5 12.2v5.6M10 12.2v5.6M14 12.2v5.6M17.5 12.2v5.6"/>
+        <path d="M4.5 18.2h15M3 20.8h18"/><circle cx="12" cy="7.3" r=".7" fill="currentColor"/>
+      </g>
+      <g id="i-pin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>
+      </g>
+      <g id="i-mail" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="m3.8 7.2 8.2 6 8.2-6"/>
+      </g>
+      <g id="i-phone" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.8 3.8h2.4l1.4 3.8-1.9 1.3a11 11 0 0 0 6.4 6.4l1.3-1.9 3.8 1.4v2.4a2 2 0 0 1-2.1 2A16 16 0 0 1 4.8 5.9a2 2 0 0 1 2-2.1z"/>
+      </g>
+      <g id="i-music" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 17.5V6.2l10-2.1v11.3"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.6" cy="15.5" r="2.4"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- ============ MUSIC ============ -->
+  <audio id="bgm" loop preload="none"></audio>
+  <button id="musicBtn" class="music-btn" type="button" hidden aria-label="Muzik / Music">
+    <span class="music-disc"><svg viewBox="0 0 24 24"><use href="#i-music"/></svg></span>
+    <span class="eq"><i></i><i></i><i></i></span>
+  </button>
+
+  <!-- ============ COVER ============ -->
+  <div id="cover" class="cover">
+    <div class="arch">
+      <div class="arch-inner">
+        <p class="eyebrow" data-i18n="walimah">Walimatul Urus</p>
+        <div class="divider"><span></span><i></i><span></span></div>
+        <h1 class="script couple-short"><span data-cfg="firstShort">Naim</span><em>&amp;</em><span data-cfg="secondShort">Nayli</span></h1>
+        <p class="date-line">05 · 06 · 2027</p>
+        <div class="to">
+          <span data-i18n="to">Kepada</span>
+          <strong id="toName" data-i18n="guest_default">Tetamu Yang Dihormati</strong>
+        </div>
+        <button id="openBtn" class="btn btn-primary" data-i18n="open">Buka Jemputan</button>
+      </div>
+    </div>
+    <div class="lang-switch cover-lang">
+      <button data-lang="ms">BM</button><button data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <!-- ============ MAIN ============ -->
+  <div id="demoBanner" class="demo-banner" hidden data-i18n="demo">Mod Demo — data disimpan dalam pelayar ini sahaja</div>
+
+  <div class="lang-switch top-lang">
+    <button data-lang="ms">BM</button><button data-lang="en">EN</button>
+  </div>
+
+  <main id="main">
+    <section id="home" class="hero">
+      <div class="tile-strip"></div>
+      <div class="hero-body reveal">
+        <p class="eyebrow" data-i18n="walimah">Walimatul Urus</p>
+        <h1 class="script couple-short big"><span data-cfg="firstShort">Naim</span><em>&amp;</em><span data-cfg="secondShort">Nayli</span></h1>
+        <div class="divider"><span></span><i></i><span></span></div>
+        <p class="hero-date" data-i18n="day">Sabtu, 5 Jun 2027</p>
+        <p class="hero-venue" data-cfg="venueName">Dewan Kenangan (MPSPK)</p>
+        <p class="hashtag" data-cfg="hashtag"></p>
+      </div>
+      <div class="tile-strip"></div>
+    </section>
+
+    <section id="invite" class="card reveal">
+      <p class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+      <p class="salam" data-i18n="salam">Assalamualaikum Warahmatullahi Wabarakatuh</p>
+      <p class="muted" data-i18n="invite_by">Dengan penuh kesyukuran ke hadrat Ilahi, kami</p>
+      <div class="parents">
+        <p class="parent-name" id="hostFather"></p>
+        <p class="amp">&amp;</p>
+        <p class="parent-name" id="hostMother"></p>
+      </div>
+      <p class="muted" id="inviteText"></p>
+      <div class="couple">
+        <p class="person script" id="childName"></p>
+        <p class="person-full" id="childFull"></p>
+        <p class="with" data-i18n="with">bersama pasangannya</p>
+        <p class="person script" id="spouseName"></p>
+        <p class="person-full" id="spouseFull"></p>
+        <p class="person-parents" id="spouseParents"></p>
+      </div>
+      <div class="divider"><span></span><i></i><span></span></div>
+      <p class="verse" data-i18n="verse"></p>
+      <p class="verse-ref">(Ar-Rum : 21)</p>
+    </section>
+
+    <section id="details" class="card reveal">
+      <h2 class="section-title" data-i18n="details">Butiran Majlis</h2>
+      <div class="info-grid">
+        <div class="info">
+          <div class="info-icon"><svg viewBox="0 0 24 24"><use href="#i-calendar"/></svg></div>
+          <h3 data-i18n="date">Tarikh</h3>
+          <p data-i18n="day">Sabtu, 5 Jun 2027</p>
+        </div>
+        <div class="info">
+          <div class="info-icon"><svg viewBox="0 0 24 24"><use href="#i-clock"/></svg></div>
+          <h3 data-i18n="time">Masa</h3>
+          <p data-i18n="time_val">11.00 pagi – 4.00 petang</p>
+        </div>
+        <div class="info">
+          <div class="info-icon"><svg viewBox="0 0 24 24"><use href="#i-hall"/></svg></div>
+          <h3 data-i18n="venue">Tempat</h3>
+          <p><strong data-cfg="venueName"></strong><br><span data-cfg="venueAddress"></span></p>
+        </div>
+      </div>
+      <div class="countdown" id="countdown">
+        <div><b id="cdD">0</b><span data-i18n="days">Hari</span></div>
+        <div><b id="cdH">0</b><span data-i18n="hours">Jam</span></div>
+        <div><b id="cdM">0</b><span data-i18n="minutes">Minit</span></div>
+        <div><b id="cdS">0</b><span data-i18n="seconds">Saat</span></div>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-outline" id="gcalBtn" target="_blank" rel="noopener" data-i18n="add_gcal">Google Calendar</a>
+        <button class="btn btn-outline" id="icsBtn" data-i18n="add_ics">Apple / Outlook (.ics)</button>
+      </div>
+    </section>
+
+    <section id="programme" class="card reveal">
+      <h2 class="section-title" data-i18n="programme">Aturcara Majlis</h2>
+      <ol class="timeline" id="timeline"></ol>
+    </section>
+
+    <section id="location" class="card reveal">
+      <h2 class="section-title" data-i18n="location">Lokasi</h2>
+      <p><strong data-cfg="venueName"></strong><br><span data-cfg="venueAddress"></span></p>
+      <div class="map-wrap"><iframe id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map"></iframe></div>
+      <div class="btn-row">
+        <a class="btn btn-primary" id="gmapsBtn" target="_blank" rel="noopener">Google Maps</a>
+        <a class="btn btn-primary" id="wazeBtn" target="_blank" rel="noopener">Waze</a>
+      </div>
+    </section>
+
+    <section id="rsvp" class="card reveal">
+      <h2 class="section-title" data-i18n="rsvp">Pengesahan Kehadiran</h2>
+      <div id="groupBanner" class="group-banner" hidden>
+        <span data-i18n="group_banner">Jemputan khas untuk</span>
+        <strong id="groupName"></strong>
+      </div>
+      <p class="muted small" data-i18n="slot_note"></p>
+
+      <form id="rsvpForm" novalidate>
+        <label class="field">
+          <span data-i18n="f_name">Nama Penuh</span>
+          <input name="name" required maxlength="100" autocomplete="name">
+        </label>
+        <label class="field">
+          <span data-i18n="f_phone">No. Telefon</span>
+          <input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="012-3456789">
+        </label>
+
+        <div class="field">
+          <span data-i18n="f_attending">Kehadiran</span>
+          <div class="segmented">
+            <label><input type="radio" name="attending" value="yes" checked><span data-i18n="yes">Hadir</span></label>
+            <label><input type="radio" name="attending" value="no"><span data-i18n="no">Tidak Hadir</span></label>
+          </div>
+        </div>
+
+        <div class="field" id="sideField">
+          <span data-i18n="f_side">Tetamu Pihak</span>
+          <div class="segmented">
+            <label><input type="radio" name="side" value="groom" checked><span data-i18n="groom_side">Pengantin Lelaki</span></label>
+            <label><input type="radio" name="side" value="bride"><span data-i18n="bride_side">Pengantin Perempuan</span></label>
+          </div>
+        </div>
+
+        <label class="field">
+          <span data-i18n="f_relation">Hubungan</span>
+          <select name="relation" id="relationSelect"></select>
+        </label>
+
+        <div id="attendFields">
+          <div class="field">
+            <span data-i18n="f_pax">Bilangan Tetamu (termasuk anda)</span>
+            <div class="stepper">
+              <button type="button" id="paxMinus" aria-label="-">&minus;</button>
+              <input name="pax" id="paxInput" type="number" min="1" value="1" readonly>
+              <button type="button" id="paxPlus" aria-label="+">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <span data-i18n="f_slot">Slot Masa Kehadiran</span>
+            <div class="slots" id="slotList"></div>
+          </div>
+        </div>
+
+        <label class="field">
+          <span data-i18n="f_message">Ucapan &amp; Doa</span>
+          <textarea name="message" rows="3" maxlength="500"></textarea>
+        </label>
+
+        <p class="form-error" id="formError" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="submitBtn" data-i18n="submit">Hantar</button>
+      </form>
+
+      <div id="rsvpDone" class="rsvp-done" hidden>
+        <div class="done-icon">&#10047;</div>
+        <h3 data-i18n="success_title">Terima kasih!</h3>
+        <p id="doneText"></p>
+        <p class="done-slot" id="doneSlot"></p>
+        <div class="btn-row">
+          <button class="btn btn-outline" id="slotIcsBtn" data-i18n="add_ics_slot">Simpan slot ke kalendar</button>
+          <button class="btn btn-outline" id="editBtn" data-i18n="edit">Kemaskini Maklum Balas</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="wishes" class="card reveal">
+      <h2 class="section-title" data-i18n="wishes">Ucapan Tetamu</h2>
+      <div id="wishList" class="wish-list"></div>
+    </section>
+
+    <section id="contact" class="card reveal">
+      <h2 class="section-title" data-i18n="contact">Hubungi</h2>
+      <div id="contactList" class="contact-list"></div>
+    </section>
+
+    <footer class="footer">
+      <div class="tile-strip"></div>
+      <p class="script couple-short"><span data-cfg="firstShort">Naim</span><em>&amp;</em><span data-cfg="secondShort">Nayli</span></p>
+      <p class="small" data-i18n="thanks">Kehadiran dan doa restu anda amat kami hargai.</p>
+    </footer>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="#home"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg><b data-i18n="nav_home">Utama</b></a>
+    <a href="#details"><svg viewBox="0 0 24 24"><use href="#i-calendar"/></svg><b data-i18n="nav_date">Tarikh</b></a>
+    <a href="#location"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><b data-i18n="nav_location">Lokasi</b></a>
+    <a href="#rsvp"><svg viewBox="0 0 24 24"><use href="#i-mail"/></svg><b>RSVP</b></a>
+    <a href="#contact"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg><b data-i18n="nav_contact">Hubungi</b></a>
+  </nav>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

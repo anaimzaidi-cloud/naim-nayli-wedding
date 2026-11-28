@@ -1,0 +1,283 @@
+/* =====================================================================
+   LIQUID GLASS theme — layered on top of styles.css.
+   Active only when <html> has class "theme-glass" (config.js → theme: 'glass',
+   or ?theme=glass). Remove the class / use ?theme=classic for the original look.
+   ===================================================================== */
+
+.theme-glass {
+  --glass-bg: rgba(255, 251, 244, .42);
+  --glass-bg-strong: rgba(255, 251, 244, .62);
+  --glass-tint-jade: rgba(31, 122, 111, .72);
+  --glass-border: rgba(255, 255, 255, .65);
+  --glass-blur: blur(28px) saturate(185%);
+  --glass-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 -1px 0 rgba(255,255,255,.25) inset,
+                  0 18px 40px -12px rgba(43, 20, 33, .28), 0 4px 12px -4px rgba(43, 20, 33, .12);
+}
+
+/* ---------- Living background: Peranakan tiles under drifting colour light ---------- */
+.theme-glass body { background: #e9efe9; }
+.theme-glass body::before,
+.theme-glass body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.theme-glass body::before {
+  background: var(--tile) repeat;
+  background-size: 140px;
+  opacity: .55;
+}
+.theme-glass body::after {
+  inset: -20%;
+  background:
+    radial-gradient(38% 30% at 18% 22%, rgba(231, 132, 159, .75), transparent 70%),
+    radial-gradient(34% 28% at 82% 18%, rgba(63, 167, 160, .7), transparent 70%),
+    radial-gradient(40% 32% at 70% 78%, rgba(201, 162, 75, .6), transparent 70%),
+    radial-gradient(36% 30% at 20% 82%, rgba(31, 122, 111, .6), transparent 70%),
+    radial-gradient(30% 24% at 50% 50%, rgba(201, 70, 111, .35), transparent 70%);
+  filter: blur(20px);
+  animation: glass-drift 26s ease-in-out infinite alternate;
+}
+@keyframes glass-drift {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.06); }
+  100% { transform: translate3d(-4%, 3%, 0) rotate(-6deg) scale(1.02); }
+}
+
+/* ---------- Shared glass surface ---------- */
+.theme-glass .card,
+.theme-glass .hero-body,
+.theme-glass .arch-inner,
+.theme-glass .bottom-nav,
+.theme-glass .lang-switch,
+.theme-glass .footer {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Specular sheen across the top of glass panels */
+.theme-glass .card::after,
+.theme-glass .hero-body::after {
+  content: ""; display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  width: auto; height: auto; border: 0;
+  background: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.08) 28%, transparent 45%, transparent 75%, rgba(255,255,255,.18) 100%);
+}
+
+/* ---------- Cover ---------- */
+.theme-glass .cover {
+  background:
+    radial-gradient(40% 35% at 20% 25%, rgba(231,132,159,.8), transparent 70%),
+    radial-gradient(40% 35% at 85% 20%, rgba(63,167,160,.85), transparent 70%),
+    radial-gradient(45% 40% at 70% 85%, rgba(201,162,75,.7), transparent 70%),
+    radial-gradient(45% 40% at 15% 85%, rgba(31,122,111,.85), transparent 70%),
+    linear-gradient(rgba(255,251,244,.3), rgba(255,251,244,.3)),
+    var(--tile) repeat;
+  background-size: auto, auto, auto, auto, auto, 120px;
+}
+.theme-glass .arch {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 220px 220px 34px 34px;
+  position: relative;
+}
+/* Gold rim drawn as a gradient border around the glass arch */
+.theme-glass .arch::before {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: linear-gradient(140deg, rgba(255,255,255,.95), var(--gold-light) 30%, rgba(201,162,75,.5) 55%, rgba(255,255,255,.9) 80%, var(--gold));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+.theme-glass .arch-inner {
+  border-radius: 220px 220px 34px 34px;
+  background: rgba(255, 251, 244, .5);
+  outline: 1px solid rgba(255,255,255,.5);
+  outline-offset: -12px;
+  box-shadow: var(--glass-shadow), 0 40px 80px -20px rgba(20, 60, 55, .45);
+  overflow: hidden;
+}
+.theme-glass .arch-inner::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(170deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 35%);
+}
+.theme-glass .arch-inner > * { position: relative; z-index: 1; }
+.theme-glass .arch-inner::before {
+  box-shadow: 0 6px 18px rgba(0,0,0,.18), 0 0 0 6px rgba(255,255,255,.35);
+}
+.theme-glass .to strong { color: var(--maroon); }
+
+/* ---------- Hero ---------- */
+.theme-glass .hero { background: transparent; margin: 18px 0 26px; }
+.theme-glass .hero .tile-strip { display: none; }
+.theme-glass .hero-body {
+  position: relative;
+  border-radius: 36px;
+  padding: 60px 22px 54px;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.7), rgba(255,251,244,.35) 60%, rgba(248,215,224,.35));
+}
+.theme-glass .couple-short { text-shadow: 0 2px 14px rgba(255,255,255,.8); }
+
+/* ---------- Cards ---------- */
+.theme-glass main { padding: 0 16px; }
+.theme-glass .card {
+  border-radius: 32px;
+  margin-bottom: 26px;
+  overflow: visible;
+}
+.theme-glass .card::before {
+  box-shadow: 0 6px 16px rgba(0,0,0,.18), 0 0 0 5px rgba(255,255,255,.45);
+  z-index: 2;
+}
+.theme-glass .card > * { position: relative; z-index: 1; }
+
+/* Inner panels become nested, clearer glass */
+.theme-glass .info,
+.theme-glass .wish,
+.theme-glass .contact,
+.theme-glass .group-banner,
+.theme-glass .done-slot {
+  background: rgba(255,255,255,.45);
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 20px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 6px 16px -8px rgba(43,20,33,.2);
+}
+.theme-glass .group-banner { background: rgba(248,215,224,.5); border: 1px solid rgba(255,255,255,.8); }
+.theme-glass .wish { border-left: 4px solid var(--pink); }
+
+/* ---------- Countdown ---------- */
+.theme-glass .countdown div {
+  background: linear-gradient(180deg, rgba(31,122,111,.82), rgba(20,90,82,.82));
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 20px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 10px 20px -10px rgba(20,90,82,.6);
+}
+
+/* ---------- Buttons: tinted & clear glass capsules ---------- */
+.theme-glass .btn {
+  border: 1px solid rgba(255,255,255,.7);
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 8px 18px -8px rgba(43,20,33,.35);
+  transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .2s, box-shadow .2s;
+}
+.theme-glass .btn:active { transform: scale(.96); }
+.theme-glass .btn-primary {
+  background: linear-gradient(180deg, rgba(47,150,136,.9), rgba(25,105,95,.9));
+  color: #fff;
+}
+.theme-glass .btn-primary:hover { background: linear-gradient(180deg, rgba(40,138,125,.95), rgba(20,90,82,.95)); }
+.theme-glass .btn-outline { background: rgba(255,255,255,.45); color: var(--jade-dark); }
+.theme-glass .btn-outline:hover { background: rgba(255,255,255,.75); color: var(--jade-dark); }
+
+/* ---------- Language switch & demo banner ---------- */
+.theme-glass .lang-switch { padding: 3px; gap: 2px; border-radius: 999px; }
+.theme-glass .lang-switch button { border-radius: 999px; transition: background .25s, color .25s; }
+.theme-glass .lang-switch button.active { background: var(--glass-tint-jade); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset; }
+.theme-glass .demo-banner {
+  background: rgba(122,31,61,.75);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+
+/* ---------- Form ---------- */
+.theme-glass input,
+.theme-glass select,
+.theme-glass textarea {
+  background: rgba(255,255,255,.55);
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(43,20,33,.08) inset;
+}
+.theme-glass input:focus,
+.theme-glass select:focus,
+.theme-glass textarea:focus { background: rgba(255,255,255,.8); border-color: var(--teal); box-shadow: 0 0 0 4px rgba(63,167,160,.2); }
+
+/* iOS-style segmented control */
+.theme-glass .segmented {
+  gap: 4px; padding: 4px; border-radius: 18px;
+  background: rgba(255,255,255,.35);
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 1px 3px rgba(43,20,33,.08) inset;
+}
+.theme-glass .segmented span { border: 0; border-radius: 14px; background: transparent; transition: background .25s, color .25s, box-shadow .25s; }
+.theme-glass .segmented input:checked + span {
+  background: linear-gradient(180deg, rgba(47,150,136,.95), rgba(25,105,95,.95));
+  box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 4px 10px -4px rgba(20,90,82,.6);
+}
+
+.theme-glass .stepper button {
+  background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 4px 10px -4px rgba(43,20,33,.3);
+}
+
+.theme-glass .slot {
+  background: rgba(255,255,255,.45);
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .2s;
+}
+.theme-glass .slot:not(.full):active { transform: scale(.98); }
+.theme-glass .slot:has(input:checked) {
+  background: rgba(234,246,243,.8);
+  border-color: rgba(63,167,160,.9);
+  box-shadow: 0 0 0 3px rgba(63,167,160,.25), 0 8px 18px -10px rgba(20,90,82,.5);
+}
+.theme-glass .slot .bar { border-radius: 0; background: linear-gradient(90deg, var(--teal), var(--pink)); opacity: .8; }
+
+/* ---------- Map ---------- */
+.theme-glass .map-wrap { border: 1px solid rgba(255,255,255,.8); border-radius: 24px; box-shadow: var(--glass-shadow); }
+
+/* ---------- Timeline ---------- */
+.theme-glass .timeline::before { background: linear-gradient(var(--gold-light), var(--pink-soft)); }
+
+/* ---------- Footer ---------- */
+.theme-glass .footer { margin: 30px 0 0; border-radius: 32px 32px 0 0; overflow: hidden; }
+
+/* ---------- Floating glass tab bar ---------- */
+.theme-glass .bottom-nav {
+  background: rgba(255, 251, 244, .5);
+  border-radius: 999px;
+  padding: 6px;
+  bottom: 14px;
+}
+.theme-glass .bottom-nav a { color: var(--jade-dark); padding: 6px 14px; transition: background .2s, transform .2s cubic-bezier(.3,1.4,.5,1); }
+.theme-glass .bottom-nav a:hover { background: rgba(255,255,255,.6); }
+.theme-glass .bottom-nav a:active { transform: scale(.92); }
+.theme-glass .bottom-nav a b { font-weight: 600; }
+
+/* ---------- Icon medallions: jade glass orb with gold rim ---------- */
+.theme-glass .info-icon {
+  width: 60px; height: 60px;
+  background:
+    radial-gradient(circle at 32% 22%, rgba(255,255,255,.75), rgba(255,255,255,0) 38%),
+    radial-gradient(circle at 50% 120%, rgba(231,132,159,.55), transparent 60%),
+    linear-gradient(160deg, rgba(63,167,160,.95), rgba(20,90,82,.95));
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.7) inset, 0 -6px 12px rgba(0,0,0,.12) inset,
+    0 0 0 3px rgba(255,255,255,.55), 0 0 0 4.5px rgba(201,162,75,.85),
+    0 12px 22px -8px rgba(20,90,82,.6);
+}
+.theme-glass .info-icon svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+
+/* ---------- Music button ---------- */
+.theme-glass .music-btn {
+  color: var(--jade-dark);
+  background: radial-gradient(circle at 32% 22%, rgba(255,255,255,.9), rgba(255,255,255,.35) 60%), rgba(255,251,244,.4);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255,255,255,.85);
+  box-shadow: var(--glass-shadow), 0 0 0 3px rgba(201,162,75,.45);
+}
+.theme-glass .music-btn:not(.playing)::after { background: var(--jade-dark); box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+
+/* ---------- Fallbacks ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .theme-glass { --glass-bg: rgba(255, 251, 244, .92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-glass body::after { animation: none; }
+  .music-btn.playing .music-disc, .music-btn .eq i { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .theme-glass { --glass-bg: rgba(255, 251, 244, .95); }
+}
