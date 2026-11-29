@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css?v=20261129">
+  <link rel="stylesheet" href="dashboard.css?v=20261130">
 </head>
 <body>
   <!-- Login -->
@@ -148,11 +148,29 @@
                 <option value="closed">Closed</option>
               </select>
             </label>
-            <a class="btn primary" href="kaunter.html" target="_blank">Usher counter (phone)</a>
+            <a class="btn" href="kaunter.html" target="_blank">Usher counter page</a>
             <a class="btn" href="print.html" target="_blank">Print QR posters &amp; table cards</a>
             <a class="btn" href="guest.html?checkin=1" target="_blank">Open entrance check-in page</a>
           </div>
           <p class="muted small">Hallway banner → guest taps “Saya sudah sampai” → gets a live Entry Pass → shows it at the hall door. Guests without a phone / without RSVP → usher counter (search or + new guest, then send the pass via WhatsApp). The shared photo album only opens for checked-in guests.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Usher devices</h2>
+            <span class="muted small">Only paired devices can check guests in / give gifts. Guest phones never see usher buttons.</span>
+          </div>
+          <div class="usher-pair">
+            <button class="btn primary" id="pairBtn">+ Add usher device</button>
+            <div id="pairBox" class="pair-box" hidden>
+              <div class="pair-qr" id="pairQr"></div>
+              <div>
+                <p class="muted small">On the usher's phone/tablet, scan this QR (or open <b>kaunter.html</b>) and enter:</p>
+                <div class="pair-code" id="pairCode"></div>
+                <p class="muted small" id="pairExp"></p>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="usherTable"></table></div>
         </div>
         <div class="panel">
           <div class="filters">
@@ -228,8 +246,9 @@
 
   <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose">&times;</button><div id="lbBody"></div></div>
 
-  <script src="config.js?v=20261129"></script>
-  <script src="api.js?v=20261129"></script>
-  <script src="dashboard.js?v=20261129"></script>
+  <script src="config.js?v=20261130"></script>
+  <script src="assets/vendor/qrcode.js?v=20261130"></script>
+  <script src="api.js?v=20261130"></script>
+  <script src="dashboard.js?v=20261130"></script>
 </body>
 </html>

@@ -134,4 +134,11 @@ table.guests td.msg { max-width: 260px; color: var(--muted); white-space: pre-wr
 .lightbox iframe { width: min(92vw, 720px); aspect-ratio: 9/16; }
 .lightbox .close { position: absolute; top: 14px; right: 16px; width: 42px; height: 42px; border-radius: 50%; border: 0; font-size: 24px; background: rgba(255,255,255,.2); color: #fff; cursor: pointer; }
 
+/* Usher device pairing */
+.usher-pair { margin-bottom: 12px; }
+.pair-box { display: flex; gap: 16px; align-items: center; margin-top: 12px; padding: 14px; border: 1.5px dashed var(--gold); border-radius: 12px; background: #fffaf0; flex-wrap: wrap; }
+.pair-qr { width: 140px; height: 140px; background: #fff; padding: 6px; border-radius: 8px; border: 1px solid var(--line); }
+.pair-qr svg { width: 100%; height: 100%; display: block; }
+.pair-code { font-family: 'Cinzel', serif; font-size: 2.4rem; letter-spacing: .15em; color: var(--jade-dark); }
+
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,.25); }

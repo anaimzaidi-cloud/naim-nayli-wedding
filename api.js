@@ -130,6 +130,14 @@
       c[type]++;
       return { ok: true, uploadId: id, remaining: remaining(c) };
     },
+    usherPair(b) {
+      const d = db();
+      const valid = d.config.pair_code && d.config.pair_expires > Date.now();
+      if (!valid || String(b.code || '').trim() !== d.config.pair_code) return { ok: false, error: valid ? 'BAD_CODE' : 'CODE_EXPIRED' };
+      const u = { token: rid('u') + rid(), name: clean(b.name, 40) || 'Usher', created: nowIso(), lastSeen: nowIso(), revoked: false };
+      (d.ushers = d.ushers || []).push(u); save(d);
+      return { ok: true, token: u.token, name: u.name };
+    },
     photoChunk(b) {
       const d = db(), p = d.photos.find((x) => x.id === b.uploadId && x.deviceId === b.deviceId);
       if (!p || !demoBlobs[p.id]) return { ok: false, error: 'NOT_FOUND' };
@@ -155,10 +163,19 @@
     return { ok: true, slots: slotsInfo(d), group: g ? { code: g.code, name: g.name, side: g.side, slot: g.slot } : null, wishes };
   }
 
+  const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin'];
   function demoAdmin(b) {
-    if (b.key !== DEMO_ADMIN_KEY) return { ok: false, error: 'UNAUTHORIZED' };
     const d = db();
+    const usher = b.key !== DEMO_ADMIN_KEY && USHER_ACTIONS.includes(b.action) ? (d.ushers || []).find((u) => u.token === b.usherToken && !u.revoked) : null;
+    if (b.key !== DEMO_ADMIN_KEY && !usher) return { ok: false, error: 'UNAUTHORIZED' };
     switch (b.action) {
+      case 'usherWhoami': return { ok: true, name: usher ? usher.name : 'Admin' };
+      case 'usherData': return { ok: true, rsvps: d.rsvps.map((r) => ({ ...r, goodies: !!r.goodies })) };
+      case 'pairCode':
+        d.config.pair_code = String(Math.floor(100000 + Math.random() * 900000)); d.config.pair_expires = Date.now() + 30 * 60e3; save(d);
+        return { ok: true, code: d.config.pair_code, expires: new Date(d.config.pair_expires).toISOString() };
+      case 'ushers': return { ok: true, ushers: (d.ushers || []).map(({ token, name, created, lastSeen, revoked }) => ({ token, name, created, lastSeen, revoked: !!revoked })) };
+      case 'revokeUsher': (d.ushers || []).forEach((u) => { if (u.token === b.token) u.revoked = true; }); save(d); return { ok: true };
       case 'admin':
         return {
           ok: true, rsvps: d.rsvps, groups: d.groups, capacity: capacities(d), defaultCapacity: Number(d.config.default_capacity ?? C.defaultCapacity),
@@ -234,6 +251,12 @@
     },
     async admin(key, action = 'admin', payload = {}) {
       const body = { ...payload, key, action };
+      return DEMO ? delay(demoAdmin(body)) : post(body);
+    },
+    // Paired usher devices (kaunter.html / guest pass scan): counter actions only
+    usherToken: () => localStorage.getItem('wedding_usher_token') || '',
+    async usher(action, payload = {}) {
+      const body = { ...payload, action, usherToken: localStorage.getItem('wedding_usher_token') || '' };
       return DEMO ? delay(demoAdmin(body)) : post(body);
     }
   };

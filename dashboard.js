@@ -66,6 +66,7 @@
     $$('#tabs button').forEach((x) => x.classList.toggle('active', x === b));
     $$('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
     if (b.dataset.tab === 'photos') loadPhotos();
+    if (b.dataset.tab === 'checkin') loadUshers();
   }));
   $('#refreshBtn').onclick = () => load().then((ok) => ok && toast('Refreshed'));
 
@@ -334,6 +335,33 @@
     const r = data.rsvps.find((x) => x.id === id);
     const pax = Math.min(C.maxPax, Math.max(1, parseInt(e.target.value, 10) || 1));
     if ((await action('checkin', { id, value: true, pax })).ok) { r.arrivedPax = pax; renderOverview(); renderCheckin(); toast('Arrived pax updated'); }
+  });
+
+  // ---------- Usher devices ----------
+  async function loadUshers() {
+    const res = await API.admin(key, 'ushers', {});
+    if (!res.ok) return;
+    const list = res.ushers.slice().sort((a, b) => Number(a.revoked) - Number(b.revoked) || String(b.created).localeCompare(String(a.created)));
+    $('#usherTable').innerHTML = '<thead><tr><th>Device</th><th>Paired</th><th>Last active</th><th>Status</th><th></th></tr></thead><tbody>' +
+      (list.map((u) => `<tr>
+        <td><b>${esc(u.name)}</b></td><td class="small">${fmtTime(u.created)}</td><td class="small">${fmtTime(u.lastSeen)}</td>
+        <td>${u.revoked ? '<span class="pill no">Revoked</span>' : '<span class="pill">Active</span>'}</td>
+        <td>${u.revoked ? '' : `<button class="btn sm danger" data-revoke="${esc(u.token)}">Revoke</button>`}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">No usher devices yet. Press “Add usher device”.</td></tr>') + '</tbody>';
+  }
+  $('#pairBtn').onclick = async () => {
+    const res = await action('pairCode', {});
+    if (!res.ok) return;
+    const link = INVITE_URL + 'kaunter.html?pair=' + res.code;
+    const qr = window.qrcode(0, 'M'); qr.addData(link); qr.make();
+    $('#pairQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    $('#pairCode').textContent = res.code.replace(/(\d{3})(\d{3})/, '$1 $2');
+    $('#pairExp').textContent = `Valid until ${new Date(res.expires).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })} — pair all usher devices now. Creating a new code cancels this one.`;
+    $('#pairBox').hidden = false;
+  };
+  document.addEventListener('click', async (e) => {
+    const r = e.target.closest('[data-revoke]');
+    if (r && confirm('Revoke this device? It will immediately lose usher access.') && (await action('revokeUsher', { token: r.dataset.revoke })).ok) { toast('Device revoked'); loadUshers(); }
   });
 
   // ---------- Reminders ----------

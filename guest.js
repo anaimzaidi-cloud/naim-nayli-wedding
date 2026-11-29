@@ -2,7 +2,10 @@
   const C = window.WEDDING;
   const { $, esc, params, t, L } = Common;
   const view = $('#view');
-  const adminKey = localStorage.getItem('wedding_admin_key'); // set when an usher has signed in to the dashboard on this phone
+  // Usher tools only appear on devices paired from the dashboard (Usher devices) AND confirmed by the server.
+  // Having the admin key (e.g. the couple's own phone) does NOT show them.
+  const usherToken = API.usherToken();
+  let isUsher = false;
   const table = (params.get('t') || '').slice(0, 10);
   const photosUrl = 'photos.html' + (table ? '?t=' + encodeURIComponent(table) : '');
 
@@ -126,12 +129,12 @@
       case 'notfound': html = `<p>${t('not_found')}</p>${links(false)}`; break;
 
       case 'pass':
-        html = `${adminKey ? usherPanel(g) : ''}${passBlock(g)}${links(true)}`;
+        html = `${isUsher ? usherPanel(g) : ''}${passBlock(g)}${links(true)}`;
         break;
 
       case 'personal': // before the day: reconfirm + QR
         html = `
-          ${adminKey ? usherPanel(g) : ''}
+          ${isUsher ? usherPanel(g) : ''}
           <h2 class="section-title">${esc(t('hello', { name: g.name }))}</h2>
           <dl class="info-rows">
             <div><dt>${t('date')}</dt><dd>${t('date_val')}</dd></div>
@@ -212,7 +215,7 @@
   };
   // Remember the guest on this phone so the album and later visits recognise them without typing
   const remember = (g, phone) => {
-    if (adminKey) return; // don't overwrite an usher's phone with a guest's identity
+    if (usherToken) return; // don't overwrite an usher device with a guest's identity
     const mine = Common.myRsvp() || {};
     Common.saveMyRsvp(Object.assign({}, mine.id === g.id ? mine : {}, { id: g.id, name: g.name, pax: g.pax, slot: g.slot, attending: g.attending, phone: phone || (mine.id === g.id ? mine.phone : '') || '' }));
   };
@@ -236,8 +239,8 @@
       const id = state.guest.id;
       const res = act === 'arrive' ? await API.call('selfCheckin', { id, pax: state.pax })
         : act === 'reconfirm' ? await API.call('reconfirm', { id, value: b.dataset.val })
-        : act === 'usher-in' || act === 'usher-undo' ? await API.admin(adminKey, 'checkin', { id, value: act === 'usher-in', pax: state.pax })
-        : act === 'goodies' || act === 'goodies-undo' ? await API.admin(adminKey, 'goodies', { id, value: act === 'goodies' })
+        : act === 'usher-in' || act === 'usher-undo' ? await API.usher('checkin', { id, value: act === 'usher-in', pax: state.pax })
+        : act === 'goodies' || act === 'goodies-undo' ? await API.usher('goodies', { id, value: act === 'goodies' })
         : null;
       if (!res || !res.ok) return fail(res);
       if (act === 'arrive') remember(res.guest);
@@ -271,6 +274,7 @@
   // ---------- Start ----------
   (async () => {
     try {
+      if (usherToken) isUsher = !!(await API.usher('usherWhoami').catch(() => ({}))).ok;
       if (state.mode === 'personal') {
         const res = await API.call('guest', { id: params.get('id') });
         if (!res.ok) return go('notfound');

@@ -27,6 +27,9 @@ const RSVP_HEADERS = ['id', 'timestamp', 'name', 'phone', 'attending', 'pax', 's
   'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn', 'reconfirm', 'reconfirmTime', 'reminderSent', 'reminderStatus', 'goodies'];
 const GROUP_HEADERS = ['code', 'name', 'side', 'slot', 'note', 'created'];
 const CONFIG_HEADERS = ['key', 'value'];
+const USHER_HEADERS = ['token', 'name', 'deviceId', 'created', 'lastSeen', 'revoked'];
+const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin'];
+const PAIR_MINUTES = 30;
 const PHOTO_HEADERS = ['id', 'timestamp', 'deviceId', 'name', 'phone', 'caption', 'table', 'type', 'mime', 'size', 'status', 'fileId', 'session', 'uploaded', 'guestId'];
 
 /** Run once (and again after updating this file) to create sheets, album folder and authorise permissions. */
@@ -35,6 +38,7 @@ function setup() {
   sheet_('Groups', GROUP_HEADERS);
   sheet_('Config', CONFIG_HEADERS);
   sheet_('Photos', PHOTO_HEADERS);
+  sheet_('Ushers', USHER_HEADERS);
   if (getConfig_().default_capacity === undefined) setConfig_('default_capacity', DEFAULT_CAPACITY);
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('ADMIN_KEY')) props.setProperty('ADMIN_KEY', Utilities.getUuid().slice(0, 12));
@@ -86,11 +90,18 @@ function doPost(e) {
       case 'walkin': return json_(walkin_(b));
       case 'photoInit': return json_(photoInit_(b));
       case 'photoChunk': return json_(photoChunk_(b));
+      case 'usherPair': return json_(usherPair_(b));
     }
-    if (!b.key || b.key !== PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) {
-      return json_({ ok: false, error: 'UNAUTHORIZED' });
-    }
+    const isAdmin = !!b.key && b.key === PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+    // Paired usher devices may only do counter work (never settings, deletes or reminders)
+    const usher = !isAdmin && USHER_ACTIONS.indexOf(b.action) >= 0 ? findUsher_(b.usherToken) : null;
+    if (!isAdmin && !usher) return json_({ ok: false, error: 'UNAUTHORIZED' });
     switch (b.action) {
+      case 'usherWhoami': return json_({ ok: true, name: usher ? usher.name : 'Admin' });
+      case 'usherData': return json_(usherData_(usher));
+      case 'pairCode': return json_(pairCode_());
+      case 'ushers': return json_(listUshers_());
+      case 'revokeUsher': return json_(revokeUsher_(b));
       case 'admin': return json_(adminData_(b));
       case 'addGroup': return json_(addGroup_(b));
       case 'deleteGroup': return json_(deleteRow_('Groups', GROUP_HEADERS, 'code', b.code));
@@ -338,6 +349,66 @@ function setCheckinMode_(b) {
   if (['auto', 'open', 'closed'].indexOf(b.mode) < 0) return { ok: false, error: 'INVALID' };
   setConfig_('checkin_mode', b.mode);
   return { ok: true, checkinOpen: isCheckinOpen_() };
+}
+
+// ---------------- Usher devices ----------------
+/** Admin: create a 6-digit pairing code (valid PAIR_MINUTES, several devices may use it). */
+function pairCode_() {
+  const props = PropertiesService.getScriptProperties();
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  props.setProperty('PAIR_CODE', code);
+  props.setProperty('PAIR_EXPIRES', String(Date.now() + PAIR_MINUTES * 60e3));
+  props.setProperty('PAIR_FAILS', '0');
+  return { ok: true, code: code, expires: new Date(Date.now() + PAIR_MINUTES * 60e3).toISOString() };
+}
+
+function usherPair_(b) {
+  const props = PropertiesService.getScriptProperties();
+  return withLock_(function () {
+    const code = props.getProperty('PAIR_CODE');
+    const valid = code && Number(props.getProperty('PAIR_EXPIRES')) > Date.now();
+    if (!valid || String(b.code || '').trim() !== code) {
+      // Brute-force guard: 10 wrong attempts kill the current code
+      const fails = Number(props.getProperty('PAIR_FAILS') || 0) + 1;
+      props.setProperty('PAIR_FAILS', String(fails));
+      if (fails >= 10) props.deleteProperty('PAIR_CODE');
+      return { ok: false, error: valid ? 'BAD_CODE' : 'CODE_EXPIRED' };
+    }
+    const name = clean_(b.name, 40) || 'Usher';
+    const token = 'u' + Utilities.getUuid().replace(/-/g, '');
+    writeObj_('Ushers', USHER_HEADERS, { token: token, name: name, deviceId: clean_(b.deviceId, 64), created: now_(), lastSeen: now_(), revoked: '' });
+    return { ok: true, token: token, name: name };
+  });
+}
+
+function findUsher_(token) {
+  if (!token) return null;
+  const u = read_('Ushers', USHER_HEADERS).find(function (x) { return x.token === token && !x.revoked; });
+  return u || null;
+}
+
+function usherData_(usher) {
+  if (usher && (!usher.lastSeen || Date.now() - new Date(usher.lastSeen).getTime() > 5 * 60e3)) {
+    setFields_('Ushers', USHER_HEADERS, usher._row, { lastSeen: now_() });
+  }
+  return {
+    ok: true,
+    rsvps: read_('RSVP', RSVP_HEADERS).map(function (r) {
+      return { id: String(r.id), name: r.name, phone: String(r.phone || ''), attending: r.attending, pax: Number(r.pax) || 0, slot: r.slot,
+        checkedIn: truthy_(r.checkedIn), arrivedPax: Number(r.arrivedPax) || 0, walkIn: truthy_(r.walkIn), goodies: !!r.goodies, reconfirm: r.reconfirm || '' };
+    })
+  };
+}
+
+function listUshers_() {
+  return { ok: true, ushers: read_('Ushers', USHER_HEADERS).map(function (u) { return { token: u.token, name: u.name, created: u.created, lastSeen: u.lastSeen, revoked: !!u.revoked }; }) };
+}
+
+function revokeUsher_(b) {
+  const u = read_('Ushers', USHER_HEADERS).find(function (x) { return x.token === b.token; });
+  if (!u) return { ok: false, error: 'NOT_FOUND' };
+  setFields_('Ushers', USHER_HEADERS, u._row, { revoked: now_() });
+  return { ok: true };
 }
 
 // ---------------- Photos ----------------

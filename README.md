@@ -109,7 +109,9 @@ Table QR ─► photos.html ─► checked in? ─yes─► upload  │no─► 
 Goodies: usher taps "Cenderahati" on the counter or after scanning the small QR on the pass.
 ```
 
-- Usher phones: open `kaunter.html`, enter the admin key once.
+- Usher devices: Dashboard → Check-in → **Usher devices → + Add usher device** shows a 6-digit code + QR (30 min).
+  Scan it on each usher phone/tablet and give it a name. Only paired devices see usher buttons (check-in, gifts,
+  walk-ins); they never get the admin key. **Revoke** a device anytime from the same list.
 - The Entry Pass has a live ticking clock and a moving band, so a screenshot is easy to spot.
 - Reminder links (`guest.html?id=…`) already identify the guest — no typing on phone or laptop.
 

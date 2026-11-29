@@ -1,8 +1,7 @@
 (function () {
   const C = window.WEDDING;
   const { $, esc } = Common;
-  const KEY_LS = 'wedding_admin_key';
-  let key = localStorage.getItem(KEY_LS) || '';
+  const TOKEN_LS = 'wedding_usher_token';
   let rsvps = [];
 
   if (API.DEMO) $('#demoBanner').hidden = false;
@@ -14,26 +13,40 @@
     `Assalamualaikum ${g.name}, terima kasih kerana hadir ke Majlis Walimatul Urus ${C.groom.short} & ${C.bride.short}.\n\n` +
     `Pas masuk anda & pautan untuk kongsi gambar dan ucapan:\n${Common.guestUrl(g.id)}`)}`;
 
-  // ---------- Auth & data ----------
+  // ---------- Device pairing & data ----------
+  const showPair = () => { $('#app').hidden = true; $('#login').hidden = false; };
   async function load(silent) {
     try {
-      const res = await API.admin(key, 'admin', {});
+      const res = await API.usher('usherData');
       if (!res.ok) {
-        if (res.error === 'UNAUTHORIZED') { $('#app').hidden = true; $('#login').hidden = false; $('#loginErr').hidden = !key || silent; }
+        if (res.error === 'UNAUTHORIZED') { localStorage.removeItem(TOKEN_LS); showPair(); } // revoked from the dashboard
         return false;
       }
       rsvps = res.rsvps.map((r) => ({ ...r, checkedIn: truthy(r.checkedIn), walkIn: truthy(r.walkIn), goodies: !!r.goodies }));
       $('#login').hidden = true; $('#app').hidden = false;
+      $('#usherName').textContent = localStorage.getItem('wedding_usher_name') || '';
       renderStats(); renderResults();
       return true;
     } catch (e) { console.error(e); if (!silent) toast('Tiada sambungan internet'); return false; }
   }
+  const pairParam = Common.params.get('pair');
+  if (pairParam) $('#pairCode').value = pairParam.replace(/\D/g, '').slice(0, 6);
   $('#loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    key = $('#keyInput').value.trim();
-    if (await load()) localStorage.setItem(KEY_LS, key);
+    const err = $('#loginErr');
+    err.hidden = true;
+    const res = await API.call('usherPair', { code: $('#pairCode').value.trim(), name: $('#devName').value.trim(), deviceId: Common.deviceId() });
+    if (!res.ok) { err.textContent = res.error === 'CODE_EXPIRED' ? 'Kod telah tamat tempoh. Minta kod baharu.' : 'Kod tidak sah.'; err.hidden = false; return; }
+    localStorage.setItem(TOKEN_LS, res.token);
+    localStorage.setItem('wedding_usher_name', res.name);
+    history.replaceState(null, '', location.pathname + (API.DEMO ? '?demo' : ''));
+    load();
   });
-  $('#logout').onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY_LS); location.reload(); };
+  $('#logout').onclick = (e) => {
+    e.preventDefault();
+    if (!confirm('Nyahdaftar peranti ini sebagai petugas?')) return;
+    localStorage.removeItem(TOKEN_LS); localStorage.removeItem('wedding_usher_name'); location.reload();
+  };
 
   function renderStats() {
     const yes = rsvps.filter((r) => r.attending === 'yes');
@@ -94,8 +107,8 @@
     btn.disabled = true;
     const id = btn.dataset.in || btn.dataset.gift;
     const res = inBtn
-      ? await API.admin(key, 'checkin', { id, value: true, pax: Number($('#px-' + id).textContent) })
-      : await API.admin(key, 'goodies', { id, value: true });
+      ? await API.usher('checkin', { id, value: true, pax: Number($('#px-' + id).textContent) })
+      : await API.usher('goodies', { id, value: true });
     if (!res.ok) { btn.disabled = false; return toast('Gagal — cuba lagi'); }
     Object.assign(rsvps.find((r) => r.id === id), res.guest, { goodies: res.guest.goodies });
     toast(inBtn ? `✓ ${res.guest.name} masuk` : '✓ Cenderahati direkod');
@@ -117,7 +130,7 @@
     err.hidden = true;
     const btn = $('#walkForm button[type=submit]'); btn.disabled = true;
     try {
-      const res = await API.admin(key, 'adminWalkin', { name: W.name.value.trim(), phone, side: W.side.value, pax: Number(W.pax.value) });
+      const res = await API.usher('adminWalkin', { name: W.name.value.trim(), phone, side: W.side.value, pax: Number(W.pax.value) });
       if (!res.ok) { err.textContent = 'Gagal — cuba lagi.'; err.hidden = false; return; }
       const g = { ...res.guest, phone };
       const i = rsvps.findIndex((r) => r.id === g.id);
@@ -145,14 +158,14 @@
     const g = e.target.closest('[data-walk-gift]');
     if (g) {
       g.disabled = true;
-      const res = await API.admin(key, 'goodies', { id: g.dataset.walkGift, value: true });
+      const res = await API.usher('goodies', { id: g.dataset.walkGift, value: true });
       if (res.ok) { g.textContent = '✓ Cenderahati direkod'; const r = rsvps.find((x) => x.id === g.dataset.walkGift); if (r) r.goodies = true; renderStats(); }
       else { g.disabled = false; toast('Gagal — cuba lagi'); }
     }
   });
 
   // ---------- Boot ----------
-  if (key) load(true).then((ok) => { if (!ok) $('#login').hidden = false; });
-  else $('#login').hidden = false;
+  if (API.usherToken()) load(true).then((ok) => { if (!ok && !navigator.onLine) toast('Tiada sambungan internet'); });
+  else showPair();
   setInterval(() => { if (!$('#app').hidden && !document.hidden) load(true); }, 30000);
 })();

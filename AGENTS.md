@@ -10,4 +10,5 @@
 - Backend tests: load `apps-script/Code.gs` in a headless-Chrome page with mocked SpreadsheetApp/DriveApp/UrlFetchApp etc. (`new Function(...mocks, code)`), then call doGet/doPost.
 - `Code.gs` constants `SLOT_LABELS`, `EVENT_DATE`, `COUPLE` must match `config.js`. Sheet columns are migrated automatically by `sheet_()`.
 - Cache busting: all local css/js links in *.html carry `?v=YYYYMMDD`. Bump it on every release (PowerShell regex replace over *.html) so phones don't run stale files.
+- Auth levels: admin key (dashboard only) vs usher token (paired via 6-digit code, `Ushers` sheet, revocable). Usher tokens may only call `USHER_ACTIONS` in Code.gs. Guest pages show usher UI only when `usherWhoami` succeeds.
 - `APPS_SCRIPT_URL` empty = demo mode (localStorage backend in `api.js`, which mirrors Code.gs logic — keep both in sync).

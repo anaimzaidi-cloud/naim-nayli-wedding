@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261129">
-  <link rel="stylesheet" href="glass.css?v=20261129">
-  <link rel="stylesheet" href="pages.css?v=20261129">
-  <script src="config.js?v=20261129"></script>
+  <link rel="stylesheet" href="styles.css?v=20261130">
+  <link rel="stylesheet" href="glass.css?v=20261130">
+  <link rel="stylesheet" href="pages.css?v=20261130">
+  <script src="config.js?v=20261130"></script>
   <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
 </head>
 <body class="page kaunter">
@@ -25,13 +25,15 @@
       <p class="date-line" id="stats">—</p>
     </header>
 
-    <!-- Login (once per phone) -->
+    <!-- Pair this device (once). Codes are created on the dashboard: Check-in → Usher devices -->
     <section class="card" id="login" hidden>
-      <h2 class="section-title">Log Masuk Petugas</h2>
+      <h2 class="section-title">Daftar Peranti Petugas</h2>
+      <p class="muted small">Minta kod 6 digit daripada pengantin / admin (Dashboard → Check-in → Usher devices).</p>
       <form id="loginForm">
-        <label class="field"><span>Kunci admin</span><input id="keyInput" type="password" autocomplete="current-password" required></label>
-        <p class="form-error" id="loginErr" hidden>Kunci tidak sah</p>
-        <button class="btn btn-primary btn-block btn-big" type="submit">Masuk</button>
+        <label class="field"><span>Nama peranti</span><input id="devName" maxlength="40" placeholder="cth: Tablet Pintu 1" required></label>
+        <label class="field"><span>Kod 6 digit</span><input id="pairCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
+        <p class="form-error" id="loginErr" hidden></p>
+        <button class="btn btn-primary btn-block btn-big" type="submit">Daftar Peranti</button>
       </form>
     </section>
 
@@ -73,13 +75,13 @@
         <div id="walkDone" hidden></div>
       </section>
 
-      <p class="center small"><a href="dashboard.html">Dashboard</a> · <a href="#" id="logout">Log keluar</a></p>
+      <p class="center small"><span id="usherName"></span> · <a href="#" id="logout">Nyahdaftar peranti</a></p>
     </div>
   </main>
   <div id="toast" class="k-toast" hidden></div>
 
-  <script src="common.js?v=20261129"></script>
-  <script src="api.js?v=20261129"></script>
-  <script src="kaunter.js?v=20261129"></script>
+  <script src="common.js?v=20261130"></script>
+  <script src="api.js?v=20261130"></script>
+  <script src="kaunter.js?v=20261130"></script>
 </body>
 </html>
