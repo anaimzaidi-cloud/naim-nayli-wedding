@@ -63,9 +63,9 @@
   </div>
   <div id="sheets"></div>
 
-  <script src="config.js?v=20261130"></script>
-  <script src="assets/vendor/qrcode.js?v=20261130"></script>
-  <script src="common.js?v=20261130"></script>
+  <script src="config.js?v=20261201"></script>
+  <script src="assets/vendor/qrcode.js?v=20261201"></script>
+  <script src="common.js?v=20261201"></script>
   <script>
     (function () {
       const C = window.WEDDING, { esc } = Common;
@@ -77,12 +77,11 @@
         <div class="sheet"><div class="card poster">
           <p class="eyebrow">WALIMATUL URUS</p>
           <div class="names">${names}</div>
-          <h2>DAFTAR KEHADIRAN</h2>
+          <h2>SELAMAT DATANG</h2>
           <div class="qr">${Common.qrSvg(base + 'guest.html?checkin=1', 8)}</div>
-          <p class="cta">IMBAS UNTUK DAFTAR KEHADIRAN</p>
-          <p class="cta-en">Scan to check in — no app, no queue</p>
-          <div class="steps">1. Imbas QR &nbsp;·&nbsp; 2. Tekan “Saya sudah sampai” &nbsp;·&nbsp; 3. Tunjuk <b>Pas Masuk</b> di pintu dewan</div>
-          <p class="cta-en">Tiada telefon? Sila ke kaunter pendaftaran.</p>
+          <p class="cta">IMBAS · DAFTAR KEHADIRAN &amp; KONGSI GAMBAR</p>
+          <p class="cta-en">Scan to check in &amp; share photos — optional, no queue</p>
+          <div class="steps">Tiada telefon? Tidak mengapa — terus masuk, petugas akan sambut anda.</div>
           <p class="hash">${esc(C.hashtag)}</p>
         </div></div>`;
 
@@ -103,8 +102,8 @@
           <div class="names">${names}</div>
           <div class="table-no">MEJA ${n}</div>
           <div class="qr">${Common.qrSvg(base + 'photos.html?t=' + n, 5)}</div>
-          <p class="cta">IMBAS · KONGSI GAMBAR &amp; UCAPAN</p>
-          <p class="cta-en">Scan to share photos &amp; wishes</p>
+          <p class="cta">IMBAS · DAFTAR &amp; KONGSI GAMBAR</p>
+          <p class="cta-en">Scan to check in &amp; share photos &amp; wishes</p>
           <p class="hash">${esc(C.hashtag)}</p>
         </div>`;
 

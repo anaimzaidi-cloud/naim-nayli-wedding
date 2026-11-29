@@ -28,7 +28,10 @@ const RSVP_HEADERS = ['id', 'timestamp', 'name', 'phone', 'attending', 'pax', 's
 const GROUP_HEADERS = ['code', 'name', 'side', 'slot', 'note', 'created'];
 const CONFIG_HEADERS = ['key', 'value'];
 const USHER_HEADERS = ['token', 'name', 'deviceId', 'created', 'lastSeen', 'revoked'];
-const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin'];
+const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin', 'giftLog'];
+// Door gift tally: one gift per person handed out at the entrance = headcount through the door
+const GIFT_HEADERS = ['id', 'timestamp', 'count', 'device'];
+const DEFAULT_GIFT_STOCK = 1000;
 const PAIR_MINUTES = 30;
 const PHOTO_HEADERS = ['id', 'timestamp', 'deviceId', 'name', 'phone', 'caption', 'table', 'type', 'mime', 'size', 'status', 'fileId', 'session', 'uploaded', 'guestId'];
 
@@ -39,6 +42,7 @@ function setup() {
   sheet_('Config', CONFIG_HEADERS);
   sheet_('Photos', PHOTO_HEADERS);
   sheet_('Ushers', USHER_HEADERS);
+  sheet_('Gifts', GIFT_HEADERS);
   if (getConfig_().default_capacity === undefined) setConfig_('default_capacity', DEFAULT_CAPACITY);
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('ADMIN_KEY')) props.setProperty('ADMIN_KEY', Utilities.getUuid().slice(0, 12));
@@ -99,6 +103,8 @@ function doPost(e) {
     switch (b.action) {
       case 'usherWhoami': return json_({ ok: true, name: usher ? usher.name : 'Admin' });
       case 'usherData': return json_(usherData_(usher));
+      case 'giftLog': return json_(giftLog_(b, usher));
+      case 'setGiftStock': return json_(setGiftStock_(b));
       case 'pairCode': return json_(pairCode_());
       case 'ushers': return json_(listUshers_());
       case 'revokeUsher': return json_(revokeUsher_(b));
@@ -302,7 +308,9 @@ function adminData_(b) {
     checkinOpen: isCheckinOpen_(),
     twilioConfigured: !!(props.getProperty('TWILIO_ACCOUNT_SID') && props.getProperty('TWILIO_AUTH_TOKEN') && props.getProperty('TWILIO_WHATSAPP_FROM')),
     reminderTrigger: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sendScheduledReminders'; }),
-    reminderDaysBefore: REMINDER_DAYS_BEFORE
+    reminderDaysBefore: REMINDER_DAYS_BEFORE,
+    gifts: giftTotals_(),
+    giftEvents: read_('Gifts', GIFT_HEADERS).map(function (g) { return { timestamp: g.timestamp, count: Number(g.count) || 0, device: g.device }; })
   };
 }
 
@@ -396,8 +404,48 @@ function usherData_(usher) {
     rsvps: read_('RSVP', RSVP_HEADERS).map(function (r) {
       return { id: String(r.id), name: r.name, phone: String(r.phone || ''), attending: r.attending, pax: Number(r.pax) || 0, slot: r.slot,
         checkedIn: truthy_(r.checkedIn), arrivedPax: Number(r.arrivedPax) || 0, walkIn: truthy_(r.walkIn), goodies: !!r.goodies, reconfirm: r.reconfirm || '' };
-    })
+    }),
+    gifts: giftTotals_()
   };
+}
+
+// ---------------- Door gift tally ----------------
+function giftTotals_() {
+  const cfg = getConfig_();
+  const stock = cfg.gift_stock !== undefined && cfg.gift_stock !== '' ? Number(cfg.gift_stock) : DEFAULT_GIFT_STOCK;
+  const given = read_('Gifts', GIFT_HEADERS).reduce(function (a, g) { return a + (Number(g.count) || 0); }, 0);
+  return { stock: stock, given: given, remaining: stock - given };
+}
+
+/**
+ * Usher taps "3" = 3 gifts handed out (3 people through the door). Events come in batches from the
+ * tablet's offline queue; each has a client-generated id so retries are never double counted.
+ * Undo = an event with a negative count.
+ */
+function giftLog_(b, usher) {
+  const events = [].concat(b.events || []).slice(0, 200);
+  return withLock_(function () {
+    const seen = {};
+    read_('Gifts', GIFT_HEADERS).forEach(function (g) { seen[g.id] = true; });
+    const device = usher ? usher.name : 'Admin';
+    let added = 0;
+    events.forEach(function (e) {
+      const id = String(e.id || '');
+      const count = Math.max(-50, Math.min(50, parseInt(e.count, 10) || 0));
+      if (!/^[\w-]{6,64}$/.test(id) || seen[id] || !count) return;
+      const ts = new Date(e.ts);
+      writeObj_('Gifts', GIFT_HEADERS, { id: id, timestamp: isNaN(ts) ? now_() : ts.toISOString(), count: count, device: device });
+      seen[id] = true;
+      added++;
+    });
+    return { ok: true, added: added, gifts: giftTotals_() };
+  });
+}
+
+function setGiftStock_(b) {
+  const n = Math.max(0, parseInt(b.stock, 10) || 0);
+  setConfig_('gift_stock', n);
+  return { ok: true, gifts: giftTotals_() };
 }
 
 function listUshers_() {

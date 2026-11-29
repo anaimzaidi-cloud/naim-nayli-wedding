@@ -86,7 +86,7 @@
 
   // ---------- Render ----------
   function render() {
-    renderOverview(); renderGuests(); renderGroups(); renderCheckin(); renderReminders();
+    renderOverview(); renderGuests(); renderGroups(); renderCheckin(); renderReminders(); renderGifts();
   }
 
   const barClass = (pct) => (pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '');
@@ -107,7 +107,7 @@
       ['Attending households', yes.length, yes.length ? `avg ${(pax / yes.length).toFixed(1)} pax` : ''],
       ['Not attending', no.length, lateNo ? `${lateNo} cancelled after reminder` : ''],
       ['Reconfirmed', `${reYes}/${yes.length}`, 'households via reminder link'],
-      ['Arrived (pax)', checked, `${pax ? Math.round((checked / pax) * 100) : 0}% of expected · ${sum(walkIns, arrivedPax)} walk-in pax`]
+      ['Arrived (pax)', (data.gifts && data.gifts.given) || checked, `door gift count · ${checked} self checked-in · ${sum(walkIns, arrivedPax)} walk-in`]
     ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
 
     $('#slotStats').innerHTML = C.slots.map((s) => {
@@ -336,6 +336,38 @@
     const pax = Math.min(C.maxPax, Math.max(1, parseInt(e.target.value, 10) || 1));
     if ((await action('checkin', { id, value: true, pax })).ok) { r.arrivedPax = pax; renderOverview(); renderCheckin(); toast('Arrived pax updated'); }
   });
+
+  // ---------- Door gifts & headcount ----------
+  // Which slot a timestamp falls into (Malaysia time); before the first slot counts as slot 1, after the last as the last slot
+  function slotAt(iso) {
+    const hm = new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
+    return (C.slots.find((s) => hm >= s.start && hm < s.end) || (hm < C.slots[0].start ? C.slots[0] : C.slots[C.slots.length - 1])).id;
+  }
+  function renderGifts() {
+    const g = data.gifts || { stock: 0, given: 0, remaining: 0 };
+    const yes = data.rsvps.filter((r) => r.attending === 'yes' && !isWalkIn(r));
+    const expected = sum(yes, (r) => r.pax);
+    const need = Math.max(expected, g.given);
+    const left = g.stock - need;
+    $('#giftKpis').innerHTML = [
+      ['Through the door (pax)', g.given, `${sum(data.rsvps, arrivedPax)} also self checked-in`],
+      ['Gifts remaining', g.remaining, `of ${g.stock} stock`],
+      ['RSVP expected (pax)', expected, 'attending, excl. walk-ins'],
+      ['Projected left over', left, left < 0 ? `⚠ short by ${-left} — prepare more` : 'stock − max(RSVP, given)']
+    ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+    if (document.activeElement !== $('#giftStock')) $('#giftStock').value = g.stock;
+    const bySlot = {};
+    (data.giftEvents || []).forEach((e) => { const s = slotAt(e.timestamp); bySlot[s] = (bySlot[s] || 0) + e.count; });
+    $('#giftSlots').innerHTML = '<thead><tr><th>Slot</th><th class="num">RSVP pax</th><th class="num">Through door</th><th class="num">Difference</th></tr></thead><tbody>' +
+      C.slots.map((s) => {
+        const rs = sum(yes.filter((r) => r.slot === s.id), (r) => r.pax), door = bySlot[s.id] || 0;
+        return `<tr><td>${esc(s.label.en)}</td><td class="num">${rs}</td><td class="num"><b>${door}</b></td><td class="num">${door - rs > 0 ? '+' : ''}${door - rs}</td></tr>`;
+      }).join('') + '</tbody>';
+  }
+  $('#saveGiftStock').onclick = async () => {
+    const res = await action('setGiftStock', { stock: $('#giftStock').value });
+    if (res.ok) { data.gifts = res.gifts; renderGifts(); toast('Gift stock saved'); }
+  };
 
   // ---------- Usher devices ----------
   async function loadUshers() {

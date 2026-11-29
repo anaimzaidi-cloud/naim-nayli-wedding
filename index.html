@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261130">
-  <link rel="stylesheet" href="glass.css?v=20261130">
-  <script src="config.js?v=20261130"></script>
+  <link rel="stylesheet" href="styles.css?v=20261201">
+  <link rel="stylesheet" href="glass.css?v=20261201">
+  <script src="config.js?v=20261201"></script>
   <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
 </head>
 <body class="locked">
@@ -240,12 +240,7 @@
         <h3 data-i18n="success_title">Terima kasih!</h3>
         <p id="doneText"></p>
         <p class="done-slot" id="doneSlot"></p>
-        <div id="myQr" class="my-qr" hidden>
-          <p class="my-qr-title" data-i18n="qr_title">QR Kehadiran Anda</p>
-          <div id="myQrCode" class="qr-box"></div>
-          <p class="small muted" data-i18n="qr_note">Pada hari majlis, imbas QR di pintu masuk atau tunjukkan QR ini kepada petugas. Simpan tangkapan skrin.</p>
-          <a id="myQrLink" class="small" target="_blank" rel="noopener" data-i18n="qr_open">Buka pautan peribadi</a>
-        </div>
+        <p id="dayNote" class="small muted" data-i18n="day_note" hidden>Pada hari majlis, terus hadir — tiada apa perlu ditunjukkan. Imbas QR di meja untuk kongsi gambar &amp; ucapan.</p>
         <div class="btn-row">
           <button class="btn btn-outline" id="slotIcsBtn" data-i18n="add_ics_slot">Simpan slot ke kalendar</button>
           <button class="btn btn-outline" id="editBtn" data-i18n="edit">Kemaskini Maklum Balas</button>
@@ -278,9 +273,9 @@
     <a href="#contact"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg><b data-i18n="nav_contact">Hubungi</b></a>
   </nav>
 
-  <script src="assets/vendor/qrcode.js?v=20261130"></script>
-  <script src="common.js?v=20261130"></script>
-  <script src="api.js?v=20261130"></script>
-  <script src="app.js?v=20261130"></script>
+  <script src="assets/vendor/qrcode.js?v=20261201"></script>
+  <script src="common.js?v=20261201"></script>
+  <script src="api.js?v=20261201"></script>
+  <script src="app.js?v=20261201"></script>
 </body>
 </html>

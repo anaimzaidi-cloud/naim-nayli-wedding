@@ -78,6 +78,32 @@ body.page { padding-bottom: 40px; }
 .kaunter #walkDone .btn { margin-top: 10px; }
 .k-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 12px 20px; border-radius: 999px; background: rgba(42,21,32,.92); color: #fff; }
 
+/* Door gift pad */
+.k-tabs-3 { grid-template-columns: 1.4fr 1fr 1fr; }
+.gift-total { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+.gift-total div { padding: 12px 6px; border-radius: 18px; background: rgba(31,122,111,.1); }
+.gift-total div.low { background: #fde8ee; }
+.gift-total b { display: block; font-family: var(--display); font-size: 2.6rem; line-height: 1.1; color: var(--jade-dark); }
+.gift-total div.low b { color: var(--rose); }
+.gift-total span { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.gift-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.gift-pad button {
+  aspect-ratio: 1; border-radius: 22px; border: 1px solid rgba(255,255,255,.7); cursor: pointer;
+  font-family: var(--display); font-size: 2.2rem; font-weight: 700; color: #fff;
+  background: linear-gradient(180deg, rgba(47,150,136,.97), rgba(25,105,95,.97));
+  box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 8px 16px -8px rgba(20,90,82,.6);
+  transition: transform .12s;
+}
+.gift-pad button:active { transform: scale(.92); }
+.gift-more { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+.gift-more button[data-more] { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--jade); background: #fff; color: var(--jade); font-size: 1.3rem; cursor: pointer; }
+.gift-more input { width: 70px; text-align: center; font-family: var(--display); font-size: 1.3rem; }
+.gift-more .btn { padding: 12px 18px; }
+.gift-last { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: rgba(31,122,111,.12); font-weight: 600; color: var(--jade-dark); }
+.gift-last .btn-link { margin: 0; color: var(--rose); }
+#syncState { margin-top: 12px; }
+#syncState.pending { color: var(--rose); font-weight: 600; }
+
 /* Album gate */
 .gate { padding: 6px 0; }
 .gate .btn { margin-top: 12px; }

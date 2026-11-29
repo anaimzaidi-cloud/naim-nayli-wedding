@@ -33,9 +33,7 @@
       contact: 'Hubungi', thanks: 'Kehadiran dan doa restu anda amat kami hargai.',
       nav_home: 'Utama', nav_date: 'Tarikh', nav_location: 'Lokasi', nav_contact: 'Hubungi',
       cal_title: 'Walimatul Urus {g} & {b}',
-      qr_title: 'QR Kehadiran Anda',
-      qr_note: 'Pada hari majlis, imbas QR di pintu masuk atau tunjukkan QR ini kepada petugas. Simpan tangkapan skrin.',
-      qr_open: 'Buka pautan peribadi'
+      day_note: 'Pada hari majlis, terus hadir — tiada apa perlu ditunjukkan. Imbas QR di meja untuk kongsi gambar & ucapan.'
     },
     en: {
       walimah: 'Wedding Reception', to: 'To', guest_default: 'Our Honoured Guest', open: 'Open Invitation',
@@ -65,9 +63,7 @@
       contact: 'Contact', thanks: 'Your presence and prayers are deeply appreciated.',
       nav_home: 'Home', nav_date: 'Date', nav_location: 'Location', nav_contact: 'Contact',
       cal_title: 'Wedding of {g} & {b}',
-      qr_title: 'Your Attendance QR',
-      qr_note: 'On the day, scan the QR at the entrance or show this QR to our usher. Save a screenshot.',
-      qr_open: 'Open personal link'
+      day_note: 'On the day, just come — nothing to show at the door. Scan the QR on your table to share photos & wishes.'
     }
   };
 
@@ -218,13 +214,7 @@
     $('#doneSlot').hidden = !yes;
     $('#doneSlot').textContent = yes && s ? L(s.label) : '';
     $('#slotIcsBtn').hidden = !yes;
-    // Personal QR: usher can scan it at the entrance; the link also lets the guest reconfirm later
-    const showQr = yes && m.id && window.qrcode;
-    $('#myQr').hidden = !showQr;
-    if (showQr) {
-      $('#myQrCode').innerHTML = Common.qrSvg(Common.guestUrl(m.id));
-      $('#myQrLink').href = Common.guestUrl(m.id);
-    }
+    $('#dayNote').hidden = !yes;
   }
 
   function showDone(show) {

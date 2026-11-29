@@ -93,33 +93,32 @@ as CSV from the Guests tab. All raw data is also visible in the Google Sheet.
 - Testing with the Twilio sandbox: leave `TWILIO_CONTENT_SID` empty and use the sandbox number; recipients must
   first join your sandbox.
 
-### Event-day flow (closed loop)
+### Event-day flow: nobody stops at the door
 
-```
-Hallway banner QR ──► phone recognised? ──yes──► "Saya sudah sampai" ──► ENTRY PASS (live clock)
-        │                    │no                                            │
-        │                    └─► type phone ─► found ─────────────────────► │
-        │                                  └─► not found ─► name + pax ───► │
-        ▼                                                                   ▼
-No phone / problem ──► USHER COUNTER (kaunter.html)            Hall door: usher sees pass ─► enter
-                       search ─► "Masuk"  or  + Tetamu Baru (15 s)          │
-                       └─► "Hantar Pas & Album" (WhatsApp) ─► guest gets pass link
-                                                                            ▼
-Table QR ─► photos.html ─► checked in? ─yes─► upload  │no─► "Daftar Kehadiran" ─► check-in ─► back to album
-Goodies: usher taps "Cenderahati" on the counter or after scanning the small QR on the pass.
-```
+Peak arrival ≈ 1 household every ~27 s per slot (200 pax/slot, ~3 pax/household, half arriving in the first 15 min),
+so nothing at the door may need more than a few seconds.
 
+| Who | Entrance (only step) | Optional, away from the door |
+|---|---|---|
+| Everyone (RSVP, walk-in, makcik/pakcik without phone) | Usher hands 1 gift per person and taps the group size on the **gift pad** (`kaunter.html`) — ~3 s, no names/phones | — |
+| Guests with a smartphone | — | Hallway banner or **table QR** → recognised → 1 tap "Saya sudah sampai" → photo album unlocks |
+| Guest asks "am I registered?" / wants album link | — | Usher **Cari** tab (search) or **+ Baru** → WhatsApp album link |
+
+- **Gift pad = headcount**: gifts given = people through the door. Works **offline** (taps are queued on the tablet and
+  synced automatically; retries are never double counted). **Batal** undoes the last tap.
+- Dashboard → Check-in → **Door gifts & headcount**: stock, given, remaining, RSVP expected, projected left-over, and
+  door count per slot vs RSVP. Set the gift stock there.
 - Usher devices: Dashboard → Check-in → **Usher devices → + Add usher device** shows a 6-digit code + QR (30 min).
-  Scan it on each usher phone/tablet and give it a name. Only paired devices see usher buttons (check-in, gifts,
-  walk-ins); they never get the admin key. **Revoke** a device anytime from the same list.
-- The Entry Pass has a live ticking clock and a moving band, so a screenshot is easy to spot.
-- Reminder links (`guest.html?id=…`) already identify the guest — no typing on phone or laptop.
+  Scan it on each usher tablet and give it a name. Only paired devices can tap gifts / check guests in; they never get
+  the admin key. **Revoke** anytime.
+- Reminder links (`guest.html?id=…`) already identify the guest — no typing on phone or laptop. The RSVP page no longer
+  shows a QR (nothing needs to be shown at the door).
+- Backup if all tablets fail: paper tally sheet at the door; type the total into a tablet when it's back.
 
 ### On the day
 - **Check-in tab → Mode**: *Auto* opens self check-in only on 5 June 2027. Use *Open now* to test, then set back to *Auto*.
-- Print `print.html` (Save as PDF for the printer): entrance poster at the door, table cards on each table.
-- Ushers: sign in to the dashboard on your phone once; then scanning a guest's personal QR with the phone camera opens
-  their page with a **Check In** button. The dashboard **Check-in** tab also has search for guests without phones.
+- Print `print.html` (Save as PDF for the printer): hallway banner, photo poster, and table cards.
+- Pair the door tablets the day before; set the gift stock; keep a power bank per tablet.
 - Photos arrive in the Drive album as **pending**; approve them in **Dashboard → Photos** to show them in the guest
   gallery and the hall slideshow. Uploaded files are viewable by anyone who has the exact file link (needed for the
   gallery), but only approved ones are listed.

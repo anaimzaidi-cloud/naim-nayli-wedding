@@ -15,12 +15,12 @@
       date: 'Tarikh', date_val: 'Sabtu, 5 Jun 2027', slot: 'Slot kehadiran', pax: 'Bilangan tetamu', people: '{n} orang',
       still_coming: 'Adakah anda masih dapat hadir?', yes_coming: 'Ya, saya hadir', not_coming: 'Tidak dapat hadir',
       thanks_yes: 'Terima kasih! Kami menantikan kehadiran anda.', thanks_no: 'Terima kasih atas makluman. Doa anda amat kami hargai.',
-      change: 'Tukar jawapan', qr_title: 'QR Kehadiran Anda', qr_note: 'Pada hari majlis, imbas QR di pintu masuk dewan untuk daftar kehadiran.',
+      change: 'Tukar jawapan', qr_note: 'Pada hari majlis, terus hadir — tiada apa perlu ditunjukkan di pintu. Imbas QR di meja untuk kongsi gambar & ucapan.',
       checkin_title: 'Daftar Kehadiran', how_many: 'Berapa orang hadir (termasuk anda)?', arrived: 'Saya sudah sampai',
       not_you: 'Bukan anda? Guna nombor lain', phone_prompt: 'Masukkan nombor telefon anda',
       phone: 'No. Telefon', continue: 'Teruskan', no_record: 'Tiada rekod RSVP — tidak mengapa! Isi nama anda:',
       name: 'Nama', side: 'Tetamu pihak', groom_side: 'Pengantin Lelaki', bride_side: 'Pengantin Perempuan',
-      pass_band: '✓ SUDAH DAFTAR MASUK', pass_label: 'Pas Masuk', pass_show: 'Tunjukkan pas ini kepada petugas di pintu dewan.',
+      pass_band: '✓ KEHADIRAN DIREKOD', pass_label: 'Terima kasih kerana hadir', pass_show: 'Selamat menjamu selera! Kongsikan momen indah anda di album majlis.',
       checked_at: 'Daftar masuk {time}', goodies_yes: '✓ Cenderahati telah diterima', share: 'Kongsi Gambar & Ucapan', view_invite: 'Lihat Jemputan',
       closed: 'Pendaftaran kehadiran dibuka pada hari majlis (Sabtu, 5 Jun 2027). Jumpa anda nanti!',
       not_found: 'Pautan tidak sah atau rekod tidak dijumpai.', err: 'Ralat berlaku. Sila cuba lagi.', invalid: 'Sila isi nama dan nombor telefon yang sah.',
@@ -34,12 +34,12 @@
       date: 'Date', date_val: 'Saturday, 5th June 2027', slot: 'Arrival slot', pax: 'Guests', people: '{n} pax',
       still_coming: 'Are you still able to attend?', yes_coming: "Yes, I'm coming", not_coming: "Can't make it",
       thanks_yes: 'Thank you! We look forward to seeing you.', thanks_no: 'Thank you for letting us know. Your prayers mean a lot to us.',
-      change: 'Change answer', qr_title: 'Your Attendance QR', qr_note: 'On the day, scan the QR at the hall entrance to check in.',
+      change: 'Change answer', qr_note: 'On the day, just come — nothing to show at the door. Scan the QR on your table to share photos & wishes.',
       checkin_title: 'Arrival Check-in', how_many: 'How many people (incl. you)?', arrived: "I've arrived",
       not_you: 'Not you? Use another number', phone_prompt: 'Enter your phone number',
       phone: 'Phone Number', continue: 'Continue', no_record: 'No RSVP found — no problem! Enter your name:',
       name: 'Name', side: 'Guest of', groom_side: 'Groom', bride_side: 'Bride',
-      pass_band: '✓ CHECKED IN', pass_label: 'Entry Pass', pass_show: 'Show this pass to the usher at the hall entrance.',
+      pass_band: '✓ ATTENDANCE RECORDED', pass_label: 'Thank you for coming', pass_show: 'Enjoy the feast! Share your beautiful moments in the wedding album.',
       checked_at: 'Checked in {time}', goodies_yes: '✓ Gift received', share: 'Share Photos & Wishes', view_invite: 'View Invitation',
       closed: 'Check-in opens on the wedding day (Saturday, 5th June 2027). See you there!',
       not_found: 'Invalid link or record not found.', err: 'Something went wrong. Please try again.', invalid: 'Please enter a name and valid phone number.',
@@ -71,7 +71,7 @@
       <span class="phone-field"><span class="cc">+60</span><input name="phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="12-345 6789" value="${esc(value)}" required></span>
     </label>`;
 
-  // Live entry pass: the ticking clock + moving shimmer make a screenshot easy to spot
+  // Attendance confirmation (nothing to show at the door — gifts are counted on the usher's gift pad)
   function passBlock(g) {
     return `
       <div class="pass">
@@ -79,26 +79,16 @@
         <p class="pass-label">${t('pass_label')}</p>
         <h2 class="pass-name">${esc(g.name)}</h2>
         <div class="pass-pax"><b>${g.arrivedPax || g.pax}</b><span>${Common.lang === 'ms' ? 'orang' : 'pax'}</span></div>
-        <p class="pass-clock" id="liveClock"></p>
         <p class="small muted">${t('checked_at', { time: hhmm(g.checkInTime) })}${g.walkIn ? ' · ' + t('walkin') : ''}</p>
-        ${g.goodies ? `<p class="pass-goodies">${t('goodies_yes')}</p>` : ''}
-        <div class="pass-qr">${Common.qrSvg(Common.guestUrl(g.id), 3)}</div>
       </div>
       <p class="muted">${t('pass_show')}</p>`;
   }
 
   function usherPanel(g) {
-    if (!g.checkedIn) {
-      return `<div class="usher"><p class="field-label">${t('usher')}</p>${stepper()}
-        <button class="btn btn-primary btn-block btn-big" data-act="usher-in">${t('usher_in')}</button></div>`;
-    }
-    return `<div class="usher">
-      <p class="field-label">${t('usher')} · ✓ ${t('usher_done')}</p>
-      ${g.goodies
-        ? `<p><b>${t('goodies_given')}</b> · <button class="btn-link" data-act="goodies-undo">${t('goodies_undo')}</button></p>`
-        : `<button class="btn btn-primary btn-block btn-big" data-act="goodies">${t('goodies_give')}</button>`}
-      <button class="btn-link" data-act="usher-undo">${t('usher_undo')}</button>
-    </div>`;
+    return g.checkedIn
+      ? `<div class="usher"><p class="field-label">${t('usher')} · ✓ ${t('usher_done')}</p><button class="btn-link" data-act="usher-undo">${t('usher_undo')}</button></div>`
+      : `<div class="usher"><p class="field-label">${t('usher')}</p>${stepper()}
+          <button class="btn btn-primary btn-block btn-big" data-act="usher-in">${t('usher_in')}</button></div>`;
   }
 
   function reconfirmBlock(g) {
@@ -142,12 +132,7 @@
             <div><dt>${t('pax')}</dt><dd>${t('people', { n: g.pax })}</dd></div>
           </dl>
           ${reconfirmBlock(g)}
-          ${g.attending === 'yes' ? `
-            <div class="my-qr">
-              <p class="my-qr-title">${t('qr_title')}</p>
-              <div class="qr-box">${Common.qrSvg(Common.guestUrl(g.id))}</div>
-              <p class="small muted">${t('qr_note')}</p>
-            </div>` : ''}
+          ${g.attending === 'yes' ? `<p class="small muted">${t('qr_note')}</p>` : ''}
           ${links(false)}`;
         break;
 
@@ -219,6 +204,10 @@
     const mine = Common.myRsvp() || {};
     Common.saveMyRsvp(Object.assign({}, mine.id === g.id ? mine : {}, { id: g.id, name: g.name, pax: g.pax, slot: g.slot, attending: g.attending, phone: phone || (mine.id === g.id ? mine.phone : '') || '' }));
   };
+  // Came from a table QR (photos.html → "Daftar Kehadiran"): go straight back to the album after checking in
+  const backToAlbum = (g) => {
+    if (g && g.checkedIn && table && !isUsher) setTimeout(() => location.replace(photosUrl), 1500);
+  };
   async function busy(btn, fn) {
     if (btn) btn.disabled = true;
     try { await fn(); } catch (e) { console.error(e); fail(); } finally { if (btn && btn.isConnected) btn.disabled = false; }
@@ -245,6 +234,7 @@
       if (!res || !res.ok) return fail(res);
       if (act === 'arrive') remember(res.guest);
       showGuest(res.guest);
+      backToAlbum(res.guest);
     });
   });
 
@@ -268,6 +258,7 @@
       if (!res.ok) return fail(res);
       remember(res.guest, phone);
       showGuest(res.guest);
+      backToAlbum(res.guest);
     });
   });
 

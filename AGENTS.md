@@ -11,4 +11,6 @@
 - `Code.gs` constants `SLOT_LABELS`, `EVENT_DATE`, `COUPLE` must match `config.js`. Sheet columns are migrated automatically by `sheet_()`.
 - Cache busting: all local css/js links in *.html carry `?v=YYYYMMDD`. Bump it on every release (PowerShell regex replace over *.html) so phones don't run stale files.
 - Auth levels: admin key (dashboard only) vs usher token (paired via 6-digit code, `Ushers` sheet, revocable). Usher tokens may only call `USHER_ACTIONS` in Code.gs. Guest pages show usher UI only when `usherWhoami` succeeds.
+- Door gifts: `Gifts` sheet of tally events (client id for dedupe, negative count = undo); kaunter.js queues taps in localStorage (`wedding_gift_queue`) and syncs every 5 s.
+- Don't edit files with PowerShell `Get-Content`/`Set-Content` when inserting non-ASCII text (Windows PowerShell 5 writes ANSI). Use the edit tool or Python with utf-8.
 - `APPS_SCRIPT_URL` empty = demo mode (localStorage backend in `api.js`, which mirrors Code.gs logic — keep both in sync).

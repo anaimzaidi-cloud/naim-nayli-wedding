@@ -2,7 +2,9 @@
   const C = window.WEDDING;
   const { $, esc } = Common;
   const TOKEN_LS = 'wedding_usher_token';
+  const QUEUE_LS = 'wedding_gift_queue'; // gift taps not yet sent to the server (survives refresh / no signal)
   let rsvps = [];
+  let gifts = { stock: 0, given: 0, remaining: 0 };
 
   if (API.DEMO) $('#demoBanner').hidden = false;
   const truthy = (v) => v === true || v === 'TRUE' || v === 'true';
@@ -11,7 +13,7 @@
   const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.startsWith('0') ? '6' + d : d; };
   const waLink = (g) => `https://wa.me/${waNum(g.phone)}?text=${encodeURIComponent(
     `Assalamualaikum ${g.name}, terima kasih kerana hadir ke Majlis Walimatul Urus ${C.groom.short} & ${C.bride.short}.\n\n` +
-    `Pas masuk anda & pautan untuk kongsi gambar dan ucapan:\n${Common.guestUrl(g.id)}`)}`;
+    `Pautan untuk kongsi gambar dan ucapan:\n${Common.guestUrl(g.id)}`)}`;
 
   // ---------- Device pairing & data ----------
   const showPair = () => { $('#app').hidden = true; $('#login').hidden = false; };
@@ -22,10 +24,11 @@
         if (res.error === 'UNAUTHORIZED') { localStorage.removeItem(TOKEN_LS); showPair(); } // revoked from the dashboard
         return false;
       }
-      rsvps = res.rsvps.map((r) => ({ ...r, checkedIn: truthy(r.checkedIn), walkIn: truthy(r.walkIn), goodies: !!r.goodies }));
+      rsvps = res.rsvps.map((r) => ({ ...r, checkedIn: truthy(r.checkedIn), walkIn: truthy(r.walkIn) }));
+      if (res.gifts) gifts = res.gifts;
       $('#login').hidden = true; $('#app').hidden = false;
       $('#usherName').textContent = localStorage.getItem('wedding_usher_name') || '';
-      renderStats(); renderResults();
+      renderGifts(); renderResults();
       return true;
     } catch (e) { console.error(e); if (!silent) toast('Tiada sambungan internet'); return false; }
   }
@@ -44,17 +47,10 @@
   });
   $('#logout').onclick = (e) => {
     e.preventDefault();
+    if (queue().length && !confirm('Masih ada rekod cenderahati belum dihantar. Teruskan?')) return;
     if (!confirm('Nyahdaftar peranti ini sebagai petugas?')) return;
     localStorage.removeItem(TOKEN_LS); localStorage.removeItem('wedding_usher_name'); location.reload();
   };
-
-  function renderStats() {
-    const yes = rsvps.filter((r) => r.attending === 'yes');
-    const exp = yes.reduce((a, r) => a + (Number(r.pax) || 0), 0);
-    const arr = rsvps.filter((r) => r.checkedIn).reduce((a, r) => a + (Number(r.arrivedPax) || Number(r.pax) || 0), 0);
-    const gifts = rsvps.filter((r) => r.goodies).length;
-    $('#stats').textContent = `Hadir ${arr} / ${exp} orang · Cenderahati ${gifts}`;
-  }
 
   // ---------- Tabs ----------
   document.querySelectorAll('.k-tabs button').forEach((b) => b.addEventListener('click', () => {
@@ -63,7 +59,77 @@
     if (b.dataset.tab === 'search') $('#q').focus();
   }));
 
-  // ---------- Search ----------
+  // ---------- Door gift pad (offline-first) ----------
+  const queue = () => JSON.parse(localStorage.getItem(QUEUE_LS) || '[]');
+  const setQueue = (q) => localStorage.setItem(QUEUE_LS, JSON.stringify(q));
+  const pendingSum = () => queue().reduce((a, e) => a + e.count, 0);
+  const eventId = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  let lastEvent = null, syncing = false;
+
+  function renderGifts() {
+    const given = gifts.given + pendingSum();
+    $('#giftGiven').textContent = given;
+    $('#giftLeft').textContent = gifts.stock - given;
+    $('#stats').textContent = `${given} orang telah masuk`;
+    $('#giftLeft').parentElement.classList.toggle('low', gifts.stock - given <= Math.max(20, gifts.stock * 0.05));
+    const n = queue().length;
+    $('#syncState').textContent = n ? `● ${n} rekod belum dihantar (akan dihantar automatik bila ada internet)` : '✓ Semua rekod dihantar';
+    $('#syncState').classList.toggle('pending', !!n);
+  }
+
+  function logGift(count) {
+    const e = { id: eventId(), ts: new Date().toISOString(), count };
+    setQueue([...queue(), e]);
+    if (count > 0) lastEvent = e;
+    if (navigator.vibrate) navigator.vibrate(30);
+    renderGifts();
+    showLast();
+    sync();
+  }
+
+  function showLast() {
+    const el = $('#giftLast');
+    if (!lastEvent) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `<span>✓ +${lastEvent.count} cenderahati</span><button type="button" class="btn-link" id="undoGift">Batal</button>`;
+    clearTimeout(showLast.t);
+    showLast.t = setTimeout(() => { lastEvent = null; el.hidden = true; }, 8000);
+  }
+
+  async function sync() {
+    if (syncing || !queue().length) return;
+    syncing = true;
+    try {
+      const batch = queue();
+      const res = await API.usher('giftLog', { events: batch });
+      if (res.ok) {
+        const sent = new Set(batch.map((e) => e.id));
+        setQueue(queue().filter((e) => !sent.has(e.id)));
+        gifts = res.gifts;
+      } else if (res.error === 'UNAUTHORIZED') { localStorage.removeItem(TOKEN_LS); showPair(); }
+    } catch (e) { /* offline: keep queue, retry later */ }
+    syncing = false;
+    renderGifts();
+  }
+
+  $('#giftPad').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-n]');
+    if (b) logGift(Number(b.dataset.n));
+  });
+  $('[data-panel="gift"]').addEventListener('click', (e) => {
+    const m = e.target.closest('[data-more]');
+    if (m) $('#giftMore').value = Math.min(50, Math.max(9, Number($('#giftMore').value) + Number(m.dataset.more)));
+    if (e.target.id === 'giftMoreBtn') logGift(Number($('#giftMore').value));
+    if (e.target.id === 'undoGift' && lastEvent) {
+      logGift(-lastEvent.count);
+      lastEvent = null; $('#giftLast').hidden = true;
+      toast('Dibatalkan');
+    }
+  });
+  window.addEventListener('online', sync);
+  setInterval(sync, 5000);
+
+  // ---------- Search (backup: guest asks "am I registered?" / wants album link) ----------
   function renderResults() {
     const q = $('#q').value.trim().toLowerCase();
     const digits = q.replace(/\D/g, '').replace(/^60/, '0');
@@ -73,49 +139,35 @@
       .sort((a, b) => Number(a.checkedIn) - Number(b.checkedIn) || a.name.localeCompare(b.name))
       .slice(0, 15);
     $('#results').innerHTML = list.map(card).join('') ||
-      '<p class="muted">Tiada rekod. Guna tab <b>+ Tetamu Baru</b> untuk daftar.</p>';
+      '<p class="muted">Tiada rekod. Tidak mengapa — beri cenderahati seperti biasa. Guna <b>+ Baru</b> hanya jika tetamu mahu pautan album.</p>';
   }
   function card(r) {
     const pax = r.checkedIn ? Number(r.arrivedPax) || r.pax : r.pax;
     return `<div class="k-card ${r.checkedIn ? 'done' : ''}">
       <div class="k-info">
         <b>${esc(r.name)}</b>
-        <small>${esc(r.phone || '—')}${r.slot ? ' · ' + slotShort(r.slot) : ''}${r.walkIn ? ' · walk-in' : ''}${r.reconfirm === 'no' ? ' · batal' : ''}</small>
+        <small>${esc(r.phone || '—')}${r.slot ? ' · ' + slotShort(r.slot) : ''} · ${pax} orang${r.walkIn ? ' · walk-in' : ''}${r.reconfirm === 'no' ? ' · batal' : ''}</small>
       </div>
       <div class="k-actions">
-        ${r.checkedIn
-          ? `<span class="k-pax">✓ ${pax}</span>
-             ${r.goodies ? '<span class="k-gift">✓ Cenderahati</span>' : `<button class="btn btn-outline btn-sm" data-gift="${esc(r.id)}">Cenderahati</button>`}`
-          : `<div class="k-mini-step"><button data-pax="${esc(r.id)}" data-d="-1">−</button><b id="px-${esc(r.id)}">${r.pax || 1}</b><button data-pax="${esc(r.id)}" data-d="1">+</button></div>
-             <button class="btn btn-primary btn-sm" data-in="${esc(r.id)}">Masuk</button>`}
-        ${r.phone ? `<a class="k-wa" href="${esc(waLink(r))}" target="_blank" rel="noopener" title="Hantar pas melalui WhatsApp">WA</a>` : ''}
+        ${r.checkedIn ? '<span class="k-pax">✓ Hadir</span>' : `<button class="btn btn-primary btn-sm" data-in="${esc(r.id)}">Hadir</button>`}
+        ${r.phone ? `<a class="k-wa" href="${esc(waLink(r))}" target="_blank" rel="noopener" title="Hantar pautan album melalui WhatsApp">WA</a>` : ''}
       </div>
     </div>`;
   }
   $('#q').addEventListener('input', renderResults);
-
   $('#results').addEventListener('click', async (e) => {
-    const p = e.target.closest('[data-pax]');
-    if (p) {
-      const el = $('#px-' + p.dataset.pax);
-      el.textContent = Math.min(C.maxPax, Math.max(1, Number(el.textContent) + Number(p.dataset.d)));
-      return;
-    }
-    const inBtn = e.target.closest('[data-in]'), gift = e.target.closest('[data-gift]');
-    const btn = inBtn || gift;
+    const btn = e.target.closest('[data-in]');
     if (!btn) return;
     btn.disabled = true;
-    const id = btn.dataset.in || btn.dataset.gift;
-    const res = inBtn
-      ? await API.usher('checkin', { id, value: true, pax: Number($('#px-' + id).textContent) })
-      : await API.usher('goodies', { id, value: true });
+    const r = rsvps.find((x) => x.id === btn.dataset.in);
+    const res = await API.usher('checkin', { id: r.id, value: true, pax: r.pax });
     if (!res.ok) { btn.disabled = false; return toast('Gagal — cuba lagi'); }
-    Object.assign(rsvps.find((r) => r.id === id), res.guest, { goodies: res.guest.goodies });
-    toast(inBtn ? `✓ ${res.guest.name} masuk` : '✓ Cenderahati direkod');
-    renderStats(); renderResults();
+    Object.assign(r, res.guest);
+    toast(`✓ ${r.name} hadir`);
+    renderResults();
   });
 
-  // ---------- Walk-in ----------
+  // ---------- New guest (optional: only if they want the album link) ----------
   const W = $('#walkForm').elements;
   Common.attachPhone(W.phone);
   $('#walkForm').addEventListener('click', (e) => {
@@ -135,37 +187,27 @@
       const g = { ...res.guest, phone };
       const i = rsvps.findIndex((r) => r.id === g.id);
       if (i >= 0) Object.assign(rsvps[i], g); else rsvps.push({ ...g, attending: 'yes' });
-      renderStats();
       $('#walkForm').hidden = true;
       $('#walkDone').hidden = false;
       $('#walkDone').innerHTML = `
         <div class="success">
           <div class="tick"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
           <h2 class="section-title">${esc(g.name)}</h2>
-          <p>${res.existing ? 'Rekod RSVP dijumpai — ' : ''}Didaftar masuk · <b>${g.arrivedPax || g.pax} orang</b></p>
+          <p>${res.existing ? 'Rekod RSVP dijumpai — ' : ''}Direkod hadir · <b>${g.arrivedPax || g.pax} orang</b></p>
         </div>
-        ${phone ? `<a class="btn btn-primary btn-block btn-big" href="${esc(waLink(g))}" target="_blank" rel="noopener">Hantar Pas &amp; Album (WhatsApp)</a>` : '<p class="muted small">Tiada no. telefon — tetamu boleh terus masuk.</p>'}
-        <button class="btn btn-outline btn-block btn-big" data-walk-gift="${esc(g.id)}">Beri Cenderahati</button>
-        <button class="btn btn-outline btn-block btn-big" id="nextWalk">Daftar Seterusnya</button>`;
+        ${phone ? `<a class="btn btn-primary btn-block btn-big" href="${esc(waLink(g))}" target="_blank" rel="noopener">Hantar Pautan Album (WhatsApp)</a>` : ''}
+        <button class="btn btn-outline btn-block btn-big" id="nextWalk">Selesai</button>`;
     } catch (e2) { console.error(e2); err.textContent = 'Tiada sambungan internet.'; err.hidden = false; }
     finally { btn.disabled = false; }
   });
-  $('#walkDone').addEventListener('click', async (e) => {
-    if (e.target.id === 'nextWalk') {
-      $('#walkForm').reset(); W.pax.value = 1;
-      $('#walkDone').hidden = true; $('#walkForm').hidden = false; W.name.focus();
-    }
-    const g = e.target.closest('[data-walk-gift]');
-    if (g) {
-      g.disabled = true;
-      const res = await API.usher('goodies', { id: g.dataset.walkGift, value: true });
-      if (res.ok) { g.textContent = '✓ Cenderahati direkod'; const r = rsvps.find((x) => x.id === g.dataset.walkGift); if (r) r.goodies = true; renderStats(); }
-      else { g.disabled = false; toast('Gagal — cuba lagi'); }
-    }
+  $('#walkDone').addEventListener('click', (e) => {
+    if (e.target.id !== 'nextWalk') return;
+    $('#walkForm').reset(); W.pax.value = 1;
+    $('#walkDone').hidden = true; $('#walkForm').hidden = false;
   });
 
   // ---------- Boot ----------
-  if (API.usherToken()) load(true).then((ok) => { if (!ok && !navigator.onLine) toast('Tiada sambungan internet'); });
+  if (API.usherToken()) load(true).then(sync);
   else showPair();
   setInterval(() => { if (!$('#app').hidden && !document.hidden) load(true); }, 30000);
 })();

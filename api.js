@@ -163,14 +163,32 @@
     return { ok: true, slots: slotsInfo(d), group: g ? { code: g.code, name: g.name, side: g.side, slot: g.slot } : null, wishes };
   }
 
-  const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin'];
+  const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin', 'giftLog'];
+  const giftTotals = (d) => {
+    const stock = d.config.gift_stock != null ? Number(d.config.gift_stock) : 1000;
+    const given = (d.gifts || []).reduce((a, g) => a + g.count, 0);
+    return { stock, given, remaining: stock - given };
+  };
   function demoAdmin(b) {
     const d = db();
     const usher = b.key !== DEMO_ADMIN_KEY && USHER_ACTIONS.includes(b.action) ? (d.ushers || []).find((u) => u.token === b.usherToken && !u.revoked) : null;
     if (b.key !== DEMO_ADMIN_KEY && !usher) return { ok: false, error: 'UNAUTHORIZED' };
     switch (b.action) {
       case 'usherWhoami': return { ok: true, name: usher ? usher.name : 'Admin' };
-      case 'usherData': return { ok: true, rsvps: d.rsvps.map((r) => ({ ...r, goodies: !!r.goodies })) };
+      case 'usherData': return { ok: true, rsvps: d.rsvps.map((r) => ({ ...r, goodies: !!r.goodies })), gifts: giftTotals(d) };
+      case 'giftLog': {
+        d.gifts = d.gifts || [];
+        const seen = new Set(d.gifts.map((g) => g.id));
+        let added = 0;
+        [].concat(b.events || []).forEach((e) => {
+          const count = Math.max(-50, Math.min(50, parseInt(e.count, 10) || 0));
+          if (!e.id || seen.has(e.id) || !count) return;
+          d.gifts.push({ id: e.id, timestamp: e.ts || nowIso(), count, device: usher ? usher.name : 'Admin' }); seen.add(e.id); added++;
+        });
+        save(d);
+        return { ok: true, added, gifts: giftTotals(d) };
+      }
+      case 'setGiftStock': d.config.gift_stock = Math.max(0, parseInt(b.stock, 10) || 0); save(d); return { ok: true, gifts: giftTotals(d) };
       case 'pairCode':
         d.config.pair_code = String(Math.floor(100000 + Math.random() * 900000)); d.config.pair_expires = Date.now() + 30 * 60e3; save(d);
         return { ok: true, code: d.config.pair_code, expires: new Date(d.config.pair_expires).toISOString() };
@@ -179,7 +197,8 @@
       case 'admin':
         return {
           ok: true, rsvps: d.rsvps, groups: d.groups, capacity: capacities(d), defaultCapacity: Number(d.config.default_capacity ?? C.defaultCapacity),
-          checkinMode: d.config.checkin_mode || 'auto', checkinOpen: checkinOpen(d), twilioConfigured: false, reminderTrigger: false, reminderDaysBefore: 3
+          checkinMode: d.config.checkin_mode || 'auto', checkinOpen: checkinOpen(d), twilioConfigured: false, reminderTrigger: false, reminderDaysBefore: 3,
+          gifts: giftTotals(d), giftEvents: (d.gifts || []).map(({ timestamp, count, device }) => ({ timestamp, count, device }))
         };
       case 'addGroup': {
         const slug = clean(b.name, 60).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 14).replace(/^-+|-+$/g, '') || 'grp';
