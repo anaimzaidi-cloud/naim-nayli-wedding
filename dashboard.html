@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css?v=20261201">
+  <link rel="stylesheet" href="dashboard.css?v=20261202">
 </head>
 <body>
   <!-- Login -->
@@ -29,12 +29,14 @@
     <header class="topbar">
       <div class="brand"><div class="tile-dot sm"></div><div><b>Naim &amp; Nayli</b><small id="updated">—</small></div></div>
       <nav class="tabs" id="tabs">
-        <button data-tab="overview" class="active">Overview</button>
+        <button data-tab="live" class="active">Live</button>
+        <button data-tab="overview">RSVP</button>
         <button data-tab="guests">Guests</button>
-        <button data-tab="groups">Groups &amp; Links</button>
-        <button data-tab="checkin">Check-in</button>
-        <button data-tab="reminders">Reminders</button>
+        <button data-tab="groups">Links</button>
         <button data-tab="photos">Photos <span class="badge" id="photoBadge" hidden></span></button>
+        <button data-tab="reminders">Reminders</button>
+        <button data-tab="content">Content</button>
+        <button data-tab="settings">Settings</button>
       </nav>
       <div class="actions">
         <a class="btn ghost" href="index.html" target="_blank">View invitation</a>
@@ -44,8 +46,27 @@
     </header>
 
     <main>
-      <!-- OVERVIEW -->
-      <section data-panel="overview">
+      <!-- LIVE: what the floor manager needs right now -->
+      <section data-panel="live">
+        <div class="live-head">
+          <span class="live-phase" id="livePhase">—</span>
+          <span class="muted small" id="liveUpdated"></span>
+          <span class="live-links">
+            <a class="btn sm" href="kaunter.html" target="_blank">Usher tablet</a>
+            <a class="btn sm" href="slideshow.html" target="_blank">Hall screen</a>
+            <a class="btn sm" href="photos.html" target="_blank">Guest hub</a>
+          </span>
+        </div>
+        <div class="live-alerts" id="liveAlerts"></div>
+        <div class="kpis" id="liveKpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Arrivals by slot</h2><span class="muted small">Green = through the door (gift pad) · grey = RSVP expected</span></div>
+          <div id="liveSlots"></div>
+        </div>
+      </section>
+
+      <!-- OVERVIEW (RSVP planning) -->
+      <section data-panel="overview" hidden>
         <div class="kpis" id="kpis"></div>
         <div class="grid-2">
           <div class="panel">
@@ -133,38 +154,49 @@
         </div>
       </section>
 
-      <!-- CHECK-IN -->
-      <section data-panel="checkin" hidden>
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Door gifts &amp; headcount</h2>
-            <span class="muted small">1 gift per person at the entrance = people through the door (tapped on the usher gift pad)</span>
+      <!-- CONTENT: event hub (table QR) -->
+      <section data-panel="content" hidden>
+        <div class="ed-bar">
+          <span><b>Guest hub content</b> <span class="muted small">— what guests see from the table QR</span></span>
+          <span class="ed-dirty" id="edDirty" hidden>● Unsaved changes</span>
+          <a class="btn sm" href="photos.html#menu" target="_blank">Preview</a>
+          <button class="btn sm" id="edReset">Reset to defaults</button>
+          <button class="btn primary" id="edSave">Save</button>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Floor plan</h2><span class="muted small">Drag to move, corner to resize</span></div>
+            <div class="pe-plan" id="edPlan"></div>
+            <div class="inline-form"><button class="btn sm" data-ed-add="fixed">+ Fixed item (dais, door, toilet…)</button></div>
           </div>
-          <div class="kpis" id="giftKpis"></div>
+          <div class="panel">
+            <div class="panel-head"><h2>Selected item</h2></div>
+            <div id="edPlanProps"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Menu stations</h2><button class="btn sm" data-ed-add="station">+ Add station</button></div>
+          <div id="edStations" class="ed-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Programme (tentative)</h2><button class="btn sm" data-ed-add="programme">+ Add row</button></div>
+          <div id="edProgramme" class="ed-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Our story</h2><button class="btn sm" data-ed-add="story">+ Add chapter</button></div>
+          <div id="edStory" class="ed-list"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section data-panel="settings" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Door gifts</h2><span class="muted small">1 gift per person at the entrance — counted on the usher gift pad</span></div>
           <div class="inline-form">
             <label>Gift stock <input type="number" id="giftStock" min="0"></label>
             <button class="btn" id="saveGiftStock">Save</button>
+            <a class="btn" href="print.html" target="_blank">Print album QR (table cards &amp; poster)</a>
           </div>
-          <div class="table-wrap mt"><table id="giftSlots"></table></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Guest self check-in</h2>
-            <span class="muted small" id="checkinState"></span>
-          </div>
-          <div class="inline-form">
-            <label>Mode
-              <select id="checkinMode">
-                <option value="auto">Auto — open on wedding day only</option>
-                <option value="open">Open now (testing / early)</option>
-                <option value="closed">Closed</option>
-              </select>
-            </label>
-            <a class="btn" href="kaunter.html" target="_blank">Usher counter page</a>
-            <a class="btn" href="print.html" target="_blank">Print QR posters &amp; table cards</a>
-            <a class="btn" href="guest.html?checkin=1" target="_blank">Open entrance check-in page</a>
-          </div>
-          <p class="muted small">Nobody stops at the door: ushers hand 1 gift per person and tap the group size on the gift pad (kaunter.html). Self check-in (hallway banner or table QR) is optional and unlocks the photo album. No phone / no RSVP → just walk in.</p>
         </div>
         <div class="panel">
           <div class="panel-head">
@@ -183,14 +215,6 @@
             </div>
           </div>
           <div class="table-wrap"><table id="usherTable"></table></div>
-        </div>
-        <div class="panel">
-          <div class="filters">
-            <input id="cSearch" class="big" placeholder="Search guest name or phone…">
-            <select id="cSlot"></select>
-          </div>
-          <div class="checkin-summary" id="checkinSummary"></div>
-          <div class="checkin-list" id="checkinList"></div>
         </div>
       </section>
 
@@ -258,9 +282,10 @@
 
   <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose">&times;</button><div id="lbBody"></div></div>
 
-  <script src="config.js?v=20261201"></script>
-  <script src="assets/vendor/qrcode.js?v=20261201"></script>
-  <script src="api.js?v=20261201"></script>
-  <script src="dashboard.js?v=20261201"></script>
+  <script src="config.js?v=20261202"></script>
+  <script src="assets/vendor/qrcode.js?v=20261202"></script>
+  <script src="api.js?v=20261202"></script>
+  <script src="insights.js?v=20261202"></script>
+  <script src="dashboard.js?v=20261202"></script>
 </body>
 </html>

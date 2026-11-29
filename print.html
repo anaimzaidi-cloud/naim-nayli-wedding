@@ -55,17 +55,16 @@
 </head>
 <body>
   <div class="controls">
-    <label><input type="checkbox" id="optPoster" checked> Poster pintu masuk (check-in)</label>
-    <label><input type="checkbox" id="optPhotoPoster" checked> Poster kongsi gambar</label>
+    <label><input type="checkbox" id="optPhotoPoster" checked> Poster besar (album)</label>
     <label>Kad meja: <input type="number" id="from" value="1" min="1"> hingga <input type="number" id="to" value="40" min="1"></label>
     <button id="printBtn">Cetak / Simpan PDF</button>
     <span class="note">Tip: pilih "Save as PDF" untuk hantar ke kedai cetak. Kertas A4, tanpa margin.</span>
   </div>
   <div id="sheets"></div>
 
-  <script src="config.js?v=20261201"></script>
-  <script src="assets/vendor/qrcode.js?v=20261201"></script>
-  <script src="common.js?v=20261201"></script>
+  <script src="config.js?v=20261202"></script>
+  <script src="assets/vendor/qrcode.js?v=20261202"></script>
+  <script src="common.js?v=20261202"></script>
   <script>
     (function () {
       const C = window.WEDDING, { esc } = Common;
@@ -73,26 +72,14 @@
       const names = `${esc(C.groom.short)} <em>&amp;</em> ${esc(C.bride.short)}`;
       const $ = (id) => document.getElementById(id);
 
-      const poster = () => `
-        <div class="sheet"><div class="card poster">
-          <p class="eyebrow">WALIMATUL URUS</p>
-          <div class="names">${names}</div>
-          <h2>SELAMAT DATANG</h2>
-          <div class="qr">${Common.qrSvg(base + 'guest.html?checkin=1', 8)}</div>
-          <p class="cta">IMBAS · DAFTAR KEHADIRAN &amp; KONGSI GAMBAR</p>
-          <p class="cta-en">Scan to check in &amp; share photos — optional, no queue</p>
-          <div class="steps">Tiada telefon? Tidak mengapa — terus masuk, petugas akan sambut anda.</div>
-          <p class="hash">${esc(C.hashtag)}</p>
-        </div></div>`;
-
       const photoPoster = () => `
         <div class="sheet"><div class="card poster">
           <p class="eyebrow">WALIMATUL URUS</p>
           <div class="names">${names}</div>
           <h2>KONGSI MOMEN INDAH</h2>
           <div class="qr">${Common.qrSvg(base + 'photos.html', 8)}</div>
-          <p class="cta">IMBAS UNTUK KONGSI GAMBAR &amp; UCAPAN</p>
-          <p class="cta-en">Scan to share your photos &amp; wishes with us</p>
+          <p class="cta">IMBAS · ALBUM, MENU &amp; ATURCARA</p>
+          <p class="cta-en">Share photos &amp; wishes · see the menu, hall plan &amp; our story</p>
           <p class="hash">${esc(C.hashtag)}</p>
         </div></div>`;
 
@@ -102,15 +89,15 @@
           <div class="names">${names}</div>
           <div class="table-no">MEJA ${n}</div>
           <div class="qr">${Common.qrSvg(base + 'photos.html?t=' + n, 5)}</div>
-          <p class="cta">IMBAS · DAFTAR &amp; KONGSI GAMBAR</p>
-          <p class="cta-en">Scan to check in &amp; share photos &amp; wishes</p>
+          <p class="cta">IMBAS · ALBUM, MENU &amp; ATURCARA</p>
+          <p class="cta-en">Share photos · menu &amp; hall plan · our story</p>
           <p class="hash">${esc(C.hashtag)}</p>
         </div>`;
 
       function render() {
         const from = Math.max(1, parseInt($('from').value, 10) || 1);
         const to = Math.min(from + 199, Math.max(from, parseInt($('to').value, 10) || from));
-        let html = ($('optPoster').checked ? poster() : '') + ($('optPhotoPoster').checked ? photoPoster() : '');
+        let html = $('optPhotoPoster').checked ? photoPoster() : '';
         const nums = [];
         for (let n = from; n <= to; n++) nums.push(n);
         for (let i = 0; i < nums.length; i += 4) {
@@ -118,7 +105,7 @@
         }
         $('sheets').innerHTML = html;
       }
-      ['optPoster', 'optPhotoPoster', 'from', 'to'].forEach((id) => $(id).addEventListener('input', render));
+      ['optPhotoPoster', 'from', 'to'].forEach((id) => $(id).addEventListener('input', render));
       $('printBtn').onclick = () => window.print();
       render();
     })();

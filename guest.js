@@ -13,9 +13,10 @@
     ms: {
       walimah: 'Walimatul Urus', loading: 'Memuatkan…', hello: 'Assalamualaikum, {name}', welcome: 'Selamat datang, {name}!',
       date: 'Tarikh', date_val: 'Sabtu, 5 Jun 2027', slot: 'Slot kehadiran', pax: 'Bilangan tetamu', people: '{n} orang',
-      still_coming: 'Adakah anda masih dapat hadir?', yes_coming: 'Ya, saya hadir', not_coming: 'Tidak dapat hadir',
-      thanks_yes: 'Terima kasih! Kami menantikan kehadiran anda.', thanks_no: 'Terima kasih atas makluman. Doa anda amat kami hargai.',
-      change: 'Tukar jawapan', qr_note: 'Pada hari majlis, terus hadir — tiada apa perlu ditunjukkan di pintu. Imbas QR di meja untuk kongsi gambar & ucapan.',
+      still_coming: 'Sahkan kehadiran anda', yes_coming: 'Hadir', not_coming: 'Tidak Hadir',
+      thanks_yes: '✓ Kehadiran disahkan. Jumpa anda di majlis!', thanks_no: 'Direkod.',
+      change: 'Tukar jawapan', qr_note: 'Pada hari majlis: terus hadir, cenderahati di pintu masuk. Imbas QR di meja untuk album, menu & aturcara.',
+      ticket_band: 'PAS MAJLIS', ticket_label: 'Walimatul Urus Naim & Nayli', venue: 'Tempat',
       checkin_title: 'Daftar Kehadiran', how_many: 'Berapa orang hadir (termasuk anda)?', arrived: 'Saya sudah sampai',
       not_you: 'Bukan anda? Guna nombor lain', phone_prompt: 'Masukkan nombor telefon anda',
       phone: 'No. Telefon', continue: 'Teruskan', no_record: 'Tiada rekod RSVP — tidak mengapa! Isi nama anda:',
@@ -32,9 +33,10 @@
     en: {
       walimah: 'Wedding Reception', loading: 'Loading…', hello: 'Hello, {name}', welcome: 'Welcome, {name}!',
       date: 'Date', date_val: 'Saturday, 5th June 2027', slot: 'Arrival slot', pax: 'Guests', people: '{n} pax',
-      still_coming: 'Are you still able to attend?', yes_coming: "Yes, I'm coming", not_coming: "Can't make it",
-      thanks_yes: 'Thank you! We look forward to seeing you.', thanks_no: 'Thank you for letting us know. Your prayers mean a lot to us.',
-      change: 'Change answer', qr_note: 'On the day, just come — nothing to show at the door. Scan the QR on your table to share photos & wishes.',
+      still_coming: 'Confirm your attendance', yes_coming: 'Attending', not_coming: 'Not Attending',
+      thanks_yes: '✓ Attendance confirmed. See you there!', thanks_no: 'Noted.',
+      change: 'Change answer', qr_note: 'On the day: just come, gifts at the entrance. Scan the QR on your table for the album, menu & programme.',
+      ticket_band: 'RECEPTION PASS', ticket_label: 'Wedding of Naim & Nayli', venue: 'Venue',
       checkin_title: 'Arrival Check-in', how_many: 'How many people (incl. you)?', arrived: "I've arrived",
       not_you: 'Not you? Use another number', phone_prompt: 'Enter your phone number',
       phone: 'Phone Number', continue: 'Continue', no_record: 'No RSVP found — no problem! Enter your name:',
@@ -122,15 +124,22 @@
         html = `${isUsher ? usherPanel(g) : ''}${passBlock(g)}${links(true)}`;
         break;
 
-      case 'personal': // before the day: reconfirm + QR
+      case 'personal': // reception pass (from the RSVP WhatsApp / reminder): details + Hadir / Tidak Hadir
         html = `
           ${isUsher ? usherPanel(g) : ''}
-          <h2 class="section-title">${esc(t('hello', { name: g.name }))}</h2>
-          <dl class="info-rows">
-            <div><dt>${t('date')}</dt><dd>${t('date_val')}</dd></div>
-            ${g.slot ? `<div><dt>${t('slot')}</dt><dd>${esc(slotText(g))}</dd></div>` : ''}
-            <div><dt>${t('pax')}</dt><dd>${t('people', { n: g.pax })}</dd></div>
-          </dl>
+          <div class="pass ticket ${g.attending === 'no' ? 'cancelled' : ''}">
+            <div class="pass-band"><span>${t('ticket_band')}</span></div>
+            <p class="pass-label">${t('ticket_label')}</p>
+            <h2 class="pass-name">${esc(g.name)}</h2>
+            <div class="pass-pax"><b>${g.pax || '—'}</b><span>${Common.lang === 'ms' ? 'orang' : 'pax'}</span></div>
+            <dl class="info-rows">
+              <div><dt>${t('date')}</dt><dd>${t('date_val')}</dd></div>
+              ${g.slot ? `<div><dt>${t('slot')}</dt><dd>${esc(slotText(g))}</dd></div>` : ''}
+              <div><dt>${t('venue')}</dt><dd>${esc(C.venue.name)}</dd></div>
+            </dl>
+            <a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://waze.com/ul?q=${encodeURIComponent(C.venue.mapsQuery)}&navigate=yes">Waze</a>
+            <a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(C.venue.mapsQuery)}">Google Maps</a>
+          </div>
           ${reconfirmBlock(g)}
           ${g.attending === 'yes' ? `<p class="small muted">${t('qr_note')}</p>` : ''}
           ${links(false)}`;

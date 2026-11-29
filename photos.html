@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kongsi Momen · Naim &amp; Nayli</title>
+  <title>Naim &amp; Nayli · Album, Aturcara &amp; Menu</title>
   <meta name="theme-color" content="#1F7A6F">
   <link rel="icon" href="assets/tile.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261201">
-  <link rel="stylesheet" href="glass.css?v=20261201">
-  <link rel="stylesheet" href="pages.css?v=20261201">
-  <script src="config.js?v=20261201"></script>
+  <link rel="stylesheet" href="styles.css?v=20261202">
+  <link rel="stylesheet" href="glass.css?v=20261202">
+  <link rel="stylesheet" href="pages.css?v=20261202">
+  <script src="config.js?v=20261202"></script>
   <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
 </head>
-<body class="page">
+<body class="page hub">
   <div id="demoBanner" class="demo-banner" hidden>Demo</div>
   <div class="lang-switch top-lang"><button data-lang="ms">BM</button><button data-lang="en">EN</button></div>
 
@@ -23,6 +23,9 @@
     <defs>
       <g id="i-camera"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.6"/></g>
       <g id="i-video"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3z"/></g>
+      <g id="i-clock"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></g>
+      <g id="i-food"><path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M12 4v3M8.5 5.5l1 2M15.5 5.5l-1 2"/><path d="M3 20h18"/></g>
+      <g id="i-heart"><path d="M12 20s-7-4.3-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.7 12 20 12 20z"/></g>
     </defs>
   </svg>
 
@@ -33,62 +36,99 @@
       <p class="date-line" id="tableLine">05 · 06 · 2027</p>
     </header>
 
-    <section class="card">
-      <h2 class="section-title" data-i18n="title">Kongsi Momen Indah</h2>
-      <p class="muted" data-i18n="intro">Rakamkan detik indah majlis kami dan titipkan ucapan anda. Gambar akan dipaparkan selepas disemak.</p>
+    <nav class="hub-nav" id="hubNav">
+      <button data-sec="share" class="active"><svg viewBox="0 0 24 24"><use href="#i-camera"/></svg><span data-i18n="nav_share">Kongsi</span></button>
+      <button data-sec="programme"><svg viewBox="0 0 24 24"><use href="#i-clock"/></svg><span data-i18n="nav_programme">Aturcara</span></button>
+      <button data-sec="menu"><svg viewBox="0 0 24 24"><use href="#i-food"/></svg><span data-i18n="nav_menu">Menu</span></button>
+      <button data-sec="story"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><span data-i18n="nav_story">Kisah</span></button>
+    </nav>
 
-      <p class="muted" id="checking" data-i18n="checking">Memuatkan…</p>
-      <div id="gate" class="gate" hidden>
-        <div class="notice" data-i18n="gate_text">Album perkongsian dibuka untuk tetamu yang telah mendaftar kehadiran di majlis.</div>
-        <a class="btn btn-primary btn-block btn-big" id="gateBtn" href="guest.html?checkin=1" data-i18n="gate_btn">Daftar Kehadiran</a>
-      </div>
+    <!-- ========== SHARE ========== -->
+    <div data-sec-panel="share">
+      <section class="card">
+        <h2 class="section-title" data-i18n="title">Kongsi Momen Indah</h2>
+        <p class="muted" data-i18n="intro">Rakamkan detik indah majlis kami dan titipkan ucapan anda. Gambar akan dipaparkan di skrin selepas disemak.</p>
 
-      <form id="shareForm" novalidate hidden>
-        <label class="field"><span data-i18n="name">Nama</span><input name="name" maxlength="60" autocomplete="name" required></label>
-        <label class="field"><span data-i18n="caption">Ucapan / Kapsyen (pilihan)</span><textarea name="caption" rows="2" maxlength="300"></textarea></label>
+        <form id="shareForm" novalidate>
+          <label class="field"><span data-i18n="name">Nama</span><input name="name" maxlength="60" autocomplete="name" required></label>
+          <label class="field"><span data-i18n="caption">Ucapan / Kapsyen (pilihan)</span><textarea name="caption" rows="2" maxlength="300"></textarea></label>
 
-        <div id="pickers">
-          <div class="capture-row">
-            <label class="capture-btn" id="photoBtn">
-              <svg viewBox="0 0 24 24"><use href="#i-camera"/></svg>
-              <span data-i18n="take_photo">Ambil Gambar</span>
-              <small id="photoLeft"></small>
-              <input type="file" accept="image/*" capture="environment" data-kind="image">
-            </label>
-            <label class="capture-btn" id="videoBtn">
-              <svg viewBox="0 0 24 24"><use href="#i-video"/></svg>
-              <span data-i18n="take_video">Rakam Video</span>
-              <small id="videoLeft"></small>
-              <input type="file" accept="video/*" capture="environment" data-kind="video">
-            </label>
+          <div id="pickers">
+            <div class="capture-row">
+              <label class="capture-btn" id="photoBtn">
+                <svg viewBox="0 0 24 24"><use href="#i-camera"/></svg>
+                <span data-i18n="take_photo">Ambil Gambar</span>
+                <small id="photoLeft"></small>
+                <input type="file" accept="image/*" capture="environment" data-kind="image">
+              </label>
+              <label class="capture-btn" id="videoBtn">
+                <svg viewBox="0 0 24 24"><use href="#i-video"/></svg>
+                <span data-i18n="take_video">Rakam Video</span>
+                <small id="videoLeft"></small>
+                <input type="file" accept="video/*" capture="environment" data-kind="video">
+              </label>
+            </div>
+            <label class="pick-link"><span data-i18n="from_gallery">atau pilih dari galeri</span><input type="file" accept="image/*,video/*"></label>
           </div>
-          <label class="pick-link"><span data-i18n="from_gallery">atau pilih dari galeri</span><input type="file" accept="image/*,video/*"></label>
-        </div>
 
-        <div id="previewWrap" hidden>
-          <div class="preview" id="preview"></div>
-          <div class="progress" id="progress" hidden><i></i></div>
-          <div class="btn-row">
-            <button class="btn btn-primary" type="submit" id="sendBtn" data-i18n="send">Hantar</button>
-            <button class="btn btn-outline" type="button" id="cancelBtn" data-i18n="cancel">Batal</button>
+          <div id="previewWrap" hidden>
+            <div class="preview" id="preview"></div>
+            <div class="progress" id="progress" hidden><i></i></div>
+            <div class="btn-row">
+              <button class="btn btn-primary" type="submit" id="sendBtn" data-i18n="send">Hantar</button>
+              <button class="btn btn-outline" type="button" id="cancelBtn" data-i18n="cancel">Batal</button>
+            </div>
           </div>
-        </div>
-        <p class="form-error" id="err" hidden></p>
-        <div class="notice" id="okMsg" hidden></div>
-      </form>
+          <p class="form-error" id="err" hidden></p>
+          <div class="notice" id="okMsg" hidden></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title" data-i18n="album">Album Majlis</h2>
+        <div class="gallery" id="gallery"></div>
+        <p class="muted" id="emptyGallery" hidden data-i18n="empty">Gambar yang diluluskan akan dipaparkan di sini.</p>
+      </section>
+    </div>
+
+    <!-- ========== PROGRAMME ========== -->
+    <section class="card" data-sec-panel="programme" hidden>
+      <h2 class="section-title" data-i18n="programme">Aturcara Majlis</h2>
+      <p class="muted small" data-i18n="tentative">Tentatif — tertakluk kepada perubahan.</p>
+      <ol class="timeline" id="timeline"></ol>
     </section>
 
-    <section class="card">
-      <h2 class="section-title" data-i18n="album">Album Majlis</h2>
-      <div class="gallery" id="gallery"></div>
-      <p class="muted" id="emptyGallery" hidden data-i18n="empty">Gambar yang diluluskan akan dipaparkan di sini.</p>
-    </section>
+    <!-- ========== MENU & FLOOR PLAN ========== -->
+    <div data-sec-panel="menu" hidden>
+      <section class="card">
+        <h2 class="section-title" data-i18n="plan">Pelan Dewan</h2>
+        <p class="muted small" data-i18n="plan_hint">Tekan stesen makanan untuk melihat menu.</p>
+        <div class="plan" id="plan"></div>
+      </section>
+      <section class="card">
+        <h2 class="section-title" data-i18n="menu">Menu Hidangan</h2>
+        <p class="muted small" data-i18n="menu_note">Menu tentatif.</p>
+        <div class="stations" id="stations"></div>
+      </section>
+    </div>
+
+    <!-- ========== STORY ========== -->
+    <div data-sec-panel="story" hidden>
+      <section class="card">
+        <h2 class="section-title" data-i18n="couple">Mempelai</h2>
+        <div class="bios" id="bios"></div>
+      </section>
+      <section class="card">
+        <h2 class="section-title" data-i18n="story">Kisah Kami</h2>
+        <ol class="story" id="story"></ol>
+      </section>
+    </div>
   </main>
 
   <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose" aria-label="Close">&times;</button><div id="lbBody"></div><p id="lbCaption"></p></div>
 
-  <script src="common.js?v=20261201"></script>
-  <script src="api.js?v=20261201"></script>
-  <script src="photos.js?v=20261201"></script>
+  <script src="common.js?v=20261202"></script>
+  <script src="api.js?v=20261202"></script>
+  <script src="photos.js?v=20261202"></script>
 </body>
 </html>

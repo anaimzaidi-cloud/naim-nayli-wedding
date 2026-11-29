@@ -17,8 +17,11 @@
       need_name: 'Sila isi nama anda dahulu.', too_long: 'Video melebihi 60 saat. Sila rakam video yang lebih pendek.',
       too_big: 'Fail terlalu besar.', limit: 'Anda telah mencapai had perkongsian. Terima kasih!', uploading: 'Memuat naik… {p}%',
       done: 'Terima kasih! Momen anda telah dihantar dan akan dipaparkan selepas disemak.', err: 'Gagal memuat naik. Sila cuba lagi (pastikan internet stabil).',
-      bad_type: 'Sila pilih gambar atau video.', checking: 'Memuatkan…',
-      gate_text: 'Album perkongsian dibuka untuk tetamu yang telah mendaftar kehadiran di majlis.', gate_btn: 'Daftar Kehadiran'
+      bad_type: 'Sila pilih gambar atau video.',
+      nav_share: 'Kongsi', nav_programme: 'Aturcara', nav_menu: 'Menu', nav_story: 'Kisah',
+      programme: 'Aturcara Majlis', tentative: 'Tentatif — tertakluk kepada perubahan.', plan: 'Pelan Dewan', plan_hint: 'Tekan stesen makanan untuk melihat menu.',
+      menu: 'Menu Hidangan', menu_note: 'Menu tentatif.', couple: 'Mempelai', story: 'Kisah Kami',
+      son_of: 'Putera kepada', daughter_of: 'Puteri kepada', groom: 'Pengantin Lelaki', bride: 'Pengantin Perempuan'
     },
     en: {
       walimah: 'Wedding Reception', title: 'Share Beautiful Moments', table: 'Table {n}',
@@ -29,10 +32,13 @@
       need_name: 'Please enter your name first.', too_long: 'Video is longer than 60 seconds. Please record a shorter one.',
       too_big: 'File is too large.', limit: "You've reached the sharing limit. Thank you!", uploading: 'Uploading… {p}%',
       done: 'Thank you! Your moment has been sent and will appear after review.', err: 'Upload failed. Please try again (check your connection).',
-      bad_type: 'Please choose a photo or video.', checking: 'Loading…',
-      gate_text: 'The shared album opens for guests who have checked in at the venue.', gate_btn: 'Check In'
+      bad_type: 'Please choose a photo or video.',
+      nav_share: 'Share', nav_programme: 'Programme', nav_menu: 'Menu', nav_story: 'Story',
+      programme: 'Programme', tentative: 'Tentative — subject to change.', plan: 'Hall Plan', plan_hint: 'Tap a food station to see its menu.',
+      menu: 'Menu', menu_note: 'Tentative menu.', couple: 'The Couple', story: 'Our Story',
+      son_of: 'Son of', daughter_of: 'Daughter of', groom: 'Groom', bride: 'Bride'
     }
-  }, () => { renderQuota(); if (table) $('#tableLine').textContent = '05 · 06 · 2027 · ' + t('table', { n: table }); });
+  }, () => { renderQuota(); renderContent(); if (table) $('#tableLine').textContent = '05 · 06 · 2027 · ' + t('table', { n: table }); });
 
   if (API.DEMO) $('#demoBanner').hidden = false;
   $('#coupleName').innerHTML = Common.couple(C.host).map((p) => esc(p.short)).join(' <em>&amp;</em> ');
@@ -41,29 +47,64 @@
   const form = $('#shareForm'), F = form.elements;
   const mine = Common.myRsvp() || {};
   F.name.value = localStorage.getItem('wedding_photo_name') || mine.name || '';
-  $('#gateBtn').href = 'guest.html?checkin=1' + (table ? '&t=' + encodeURIComponent(table) : '');
-  let guest = null;
+  const guest = mine.id ? { id: mine.id } : null; // known RSVP guest on this phone (limits shared across their devices)
 
-  // Only checked-in guests can upload; others get one button to check in (which brings them back here)
-  function setAccess(ok) {
-    $('#checking').hidden = true;
-    $('#gate').hidden = ok;
-    form.hidden = !ok;
+  // ---------- Hub navigation ----------
+  function showSection(sec) {
+    if (!document.querySelector(`[data-sec-panel="${sec}"]`)) sec = 'share';
+    document.querySelectorAll('#hubNav button').forEach((b) => b.classList.toggle('active', b.dataset.sec === sec));
+    document.querySelectorAll('[data-sec-panel]').forEach((p) => (p.hidden = p.dataset.secPanel !== sec));
+    history.replaceState(null, '', '#' + sec);
   }
-  async function checkAccess() {
-    try {
-      if (mine.id) {
-        const res = await API.call('guest', { id: mine.id });
-        if (res.ok && res.guest.checkedIn) {
-          guest = res.guest;
-          if (!F.name.value) F.name.value = guest.name;
-          return setAccess(true);
-        }
-      }
-    } catch (e) { console.error(e); }
-    setAccess(false);
+  $('#hubNav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sec]');
+    if (b) { showSection(b.dataset.sec); window.scrollTo({ top: $('#hubNav').offsetTop - 10, behavior: 'smooth' }); }
+  });
+  showSection(location.hash.slice(1) || 'share');
+
+  // ---------- Programme, menu & floor plan, story ----------
+  let content = Common.defaultContent();
+  let activeStation = '';
+  const L = Common.L;
+  function renderContent() {
+    $('#timeline').innerHTML = (content.programme || []).map((p) => `<li><time>${esc(p.time)}</time><span>${esc(L(p))}</span></li>`).join('');
+
+    const stations = content.stations || [];
+    const byId = Object.fromEntries(stations.map((s) => [s.id, s]));
+    $('#plan').innerHTML = (content.plan || []).map((it) => {
+      const st = it.kind === 'station' ? byId[it.id] : null;
+      // Stations show a big number (matches the menu list below) + a small name
+      const inner = st ? `<b class="plan-num">${stations.indexOf(st) + 1}</b><small>${esc(L(st.name))}</small>` : `<span>${esc(L(it.label))}</span>`;
+      const style = `left:${it.x}%;top:${it.y}%;width:${it.w}%;height:${it.h}%;${st ? `--c:${esc(st.color || '#1F7A6F')}` : ''}`;
+      return `<button type="button" class="plan-item ${esc(it.kind)} ${st && st.id === activeStation ? 'active' : ''}" style="${style}" ${st ? `data-station="${esc(st.id)}"` : 'disabled'}>${inner}</button>`;
+    }).join('');
+    $('#stations').innerHTML = stations.map((s, i) => `
+      <div class="station ${s.id === activeStation ? 'active' : ''}" id="station-${esc(s.id)}" style="--c:${esc(s.color || '#1F7A6F')}" data-station="${esc(s.id)}">
+        <h3><span class="dot">${i + 1}</span>${esc(L(s.name))}</h3>
+        <ul>${(s.items || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>`).join('');
+
+    const host = C.host === 'bride' ? 'bride' : 'groom';
+    const bio = (p, parents, role, ofKey) => `
+      <div class="bio">
+        <p class="script bio-short">${esc(p.short)}</p>
+        <p class="bio-full">${esc(p.full)}</p>
+        <p class="small muted">${t(role)} · ${t(ofKey)} ${esc(parents.father)} &amp; ${esc(parents.mother)}</p>
+      </div>`;
+    const bios = [bio(C.groom, C.groomParents, 'groom', 'son_of'), bio(C.bride, C.brideParents, 'bride', 'daughter_of')];
+    $('#bios').innerHTML = (host === 'bride' ? bios.reverse() : bios).join('<div class="bio-amp">&amp;</div>');
+    $('#story').innerHTML = (content.story || []).map((c) => `
+      <li><span class="story-when">${esc(L(c.when))}</span><h3>${esc(L(c.title))}</h3><p>${esc(L(c.text))}</p></li>`).join('');
   }
-  checkAccess();
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest('[data-station]');
+    if (!s) return;
+    activeStation = s.dataset.station;
+    renderContent();
+    if (s.classList.contains('plan-item')) $('#station-' + activeStation)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  renderContent();
+  Common.loadContent().then((c) => { content = c; renderContent(); });
   let quota = Object.assign({ image: 5, video: 1 }, JSON.parse(localStorage.getItem(QUOTA_KEY) || '{}'));
   let selected = null; // { blob, kind, filename }
 
@@ -206,7 +247,6 @@
     } catch (err) {
       console.error(err);
       if (err && err.remaining) setQuota(err.remaining);
-      if (err && err.error === 'NOT_CHECKED_IN') { reset(); return setAccess(false); }
       showErr(err && err.error === 'LIMIT_REACHED' ? t('limit') : err && err.error === 'TOO_LARGE' ? t('too_big') : t('err'));
     } finally {
       btn.disabled = false; $('#cancelBtn').disabled = false; btn.textContent = t('send');

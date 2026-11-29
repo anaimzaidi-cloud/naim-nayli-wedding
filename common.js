@@ -75,10 +75,21 @@
   // Theme class (same rule as index.html)
   document.documentElement.classList.add('theme-' + (params.get('theme') || C.theme || 'classic'));
 
+  // Event-hub content: the version saved from the dashboard, else the defaults in config.js
+  const defaultContent = () => JSON.parse(JSON.stringify({ programme: C.programme, ...C.content }));
+  async function loadContent() {
+    const def = defaultContent();
+    try {
+      const res = await window.API.content();
+      if (res.ok && res.content) return { ...def, ...res.content };
+    } catch (e) { console.error(e); }
+    return def;
+  }
+
   const couple = (host) => (host === 'bride' ? [C.bride, C.groom] : [C.groom, C.bride]);
 
   window.Common = {
     $, $$, esc, params, myDigits, formatMY, attachPhone, phoneValue, qrSvg, deviceId, myRsvp, saveMyRsvp, siteBase, guestUrl,
-    t, L, initLang, applyLang, couple, get lang() { return lang; }
+    t, L, initLang, applyLang, couple, loadContent, defaultContent, get lang() { return lang; }
   };
 })();

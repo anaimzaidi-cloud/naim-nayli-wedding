@@ -76,5 +76,61 @@ window.WEDDING = {
       { name: 'Nayli', role: { ms: 'Pengantin Perempuan', en: 'Bride' }, phone: '60192463571' },
       { name: 'Jasni', role: { ms: 'Bapa Pengantin Perempuan', en: "Bride's Father" }, phone: '60000000000' }
     ]
+  },
+
+  // Event-hub content shown from the table QR (photos.html). These are the DEFAULTS:
+  // once you save from Dashboard → Content, the saved version is used instead.
+  content: {
+    story: [
+      {
+        when: { ms: 'Zaman sekolah', en: 'School days' },
+        title: { ms: 'Rakan Sekelas', en: 'Classmates' },
+        text: {
+          ms: 'Kisah kami bermula di bangku sekolah menengah. Naim dan Nayli duduk di dalam kelas yang sama — berkongsi buku, kerja kumpulan dan gelak tawa zaman remaja. Ketika itu, tiada siapa menyangka persahabatan kecil itu akan menjadi sebuah kisah yang panjang.',
+          en: 'Our story began in secondary school. Naim and Nayli sat in the same class — sharing books, group projects and teenage laughter. Back then, no one imagined that a small friendship would become a lifelong story.'
+        }
+      },
+      {
+        when: { ms: 'Selepas sekolah', en: 'After school' },
+        title: { ms: 'Haluan Berbeza', en: 'Different Paths' },
+        text: {
+          ms: 'Tamat persekolahan, kami membawa haluan masing-masing — mengejar cita-cita, menempuh pengajian dan alam pekerjaan. Bertahun-tahun lamanya kami tidak bersua, hanya sesekali bertanya khabar dari jauh.',
+          en: 'After school we went our separate ways — chasing dreams, studies and careers. For many years we never met, only occasionally asking about each other from afar.'
+        }
+      },
+      {
+        when: { ms: 'Bertahun kemudian', en: 'Years later' },
+        title: { ms: 'Takdir Mempertemukan', en: 'Fate Brought Us Back' },
+        text: {
+          ms: 'Namun takdir Allah itu indah. Selepas jarak dan masa yang begitu lama, kami dipertemukan semula. Perbualan yang dahulu ringkas menjadi panjang, dan rasa yang tidak pernah diduga mula berputik. Kami sendiri tidak percaya — kisah dari bilik darjah itu masih bertahan hingga ke hari ini.',
+          en: "But Allah's plan is beautiful. After so many years apart, we found each other again. Short conversations became long ones, and an unexpected feeling began to grow. We still can't believe it — a story from the classroom has lasted until today."
+        }
+      },
+      {
+        when: { ms: '5 Jun 2027', en: '5 June 2027' },
+        title: { ms: 'Satu Lafaz, Selamanya', en: 'One Vow, Forever' },
+        text: {
+          ms: 'Dengan restu keluarga, kami memilih untuk melangkah bersama. Hari ini, rakan sekelas itu menjadi teman hidup. Terima kasih kerana menjadi sebahagian daripada kisah kami.',
+          en: 'With our families\' blessings, we chose to walk this path together. Today, those classmates become life partners. Thank you for being part of our story.'
+        }
+      }
+    ],
+    // Food stations (tentative) — the floor plan boxes with kind 'station' use these ids
+    stations: [
+      { id: 'st1', color: '#1F7A6F', name: { ms: 'Hidangan Utama', en: 'Main Course' }, items: ['Nasi minyak', 'Ayam masak merah', 'Daging kuzi', 'Dalca sayur', 'Acar buah'] },
+      { id: 'st2', color: '#C9466F', name: { ms: 'Sudut Nyonya', en: 'Nyonya Corner' }, items: ['Laksa Nyonya', 'Pai tee', 'Kuih lapis', 'Seri muka', 'Onde-onde'] },
+      { id: 'st3', color: '#C9A24B', name: { ms: 'Pencuci Mulut', en: 'Desserts' }, items: ['Cendol', 'Puding roti', 'Buah-buahan'] },
+      { id: 'st4', color: '#3FA7A0', name: { ms: 'Minuman', en: 'Drinks' }, items: ['Air sirap bandung', 'Teh tarik', 'Air mineral'] }
+    ],
+    // Floor plan in % of the hall (x, y = top-left; w, h = size). kind: fixed | zone | station
+    plan: [
+      { id: 'stage', kind: 'fixed', label: { ms: 'Pelamin', en: 'Dais' }, x: 33, y: 3, w: 34, h: 12 },
+      { id: 'tables', kind: 'zone', label: { ms: 'Meja Tetamu', en: 'Guest Tables' }, x: 23, y: 22, w: 54, h: 58 },
+      { id: 'entry', kind: 'fixed', label: { ms: 'Pintu Masuk', en: 'Entrance' }, x: 38, y: 88, w: 24, h: 9 },
+      { id: 'st1', kind: 'station', x: 2, y: 22, w: 18, h: 26 },
+      { id: 'st2', kind: 'station', x: 80, y: 22, w: 18, h: 26 },
+      { id: 'st3', kind: 'station', x: 2, y: 54, w: 18, h: 26 },
+      { id: 'st4', kind: 'station', x: 80, y: 54, w: 18, h: 26 }
+    ]
   }
 };

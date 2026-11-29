@@ -33,7 +33,9 @@
       contact: 'Hubungi', thanks: 'Kehadiran dan doa restu anda amat kami hargai.',
       nav_home: 'Utama', nav_date: 'Tarikh', nav_location: 'Lokasi', nav_contact: 'Hubungi',
       cal_title: 'Walimatul Urus {g} & {b}',
-      day_note: 'Pada hari majlis, terus hadir — tiada apa perlu ditunjukkan. Imbas QR di meja untuk kongsi gambar & ucapan.'
+      day_note: 'Pada hari majlis: terus hadir, cenderahati di pintu masuk. Imbas QR di meja untuk album, menu & aturcara.',
+      wa_pass: 'Simpan Pas di WhatsApp', view_pass: 'Lihat Pas Majlis', wa_sent: '✓ Pas majlis telah dihantar ke WhatsApp anda.',
+      wa_msg_title: 'Pas Majlis Walimatul Urus {g} & {b}', wa_msg_pass: 'Pas majlis (sahkan Hadir / Tidak Hadir di sini):', people_n: '{n} orang'
     },
     en: {
       walimah: 'Wedding Reception', to: 'To', guest_default: 'Our Honoured Guest', open: 'Open Invitation',
@@ -63,7 +65,9 @@
       contact: 'Contact', thanks: 'Your presence and prayers are deeply appreciated.',
       nav_home: 'Home', nav_date: 'Date', nav_location: 'Location', nav_contact: 'Contact',
       cal_title: 'Wedding of {g} & {b}',
-      day_note: 'On the day, just come — nothing to show at the door. Scan the QR on your table to share photos & wishes.'
+      day_note: 'On the day: just come, gifts at the entrance. Scan the QR on your table for the album, menu & programme.',
+      wa_pass: 'Save Pass to WhatsApp', view_pass: 'View Reception Pass', wa_sent: '✓ Your reception pass was sent to your WhatsApp.',
+      wa_msg_title: 'Reception Pass · Wedding of {g} & {b}', wa_msg_pass: 'Reception pass (confirm Attending / Not attending here):', people_n: '{n} pax'
     }
   };
 
@@ -215,6 +219,18 @@
     $('#doneSlot').textContent = yes && s ? L(s.label) : '';
     $('#slotIcsBtn').hidden = !yes;
     $('#dayNote').hidden = !yes;
+    // Reception pass: link + "save to my WhatsApp" (opens the guest's own chat with the pass message)
+    $('#passActions').hidden = !(yes && m.id);
+    $('#waSent').hidden = !(yes && m.whatsapp);
+    if (yes && m.id) {
+      const link = Common.guestUrl(m.id);
+      const sl = slotById(m.slot);
+      const msg = `${t('wa_msg_title', { g: couple()[0].short, b: couple()[1].short })}\n${m.name} · ${t('people_n', { n: m.pax })}\n` +
+        `${t('day')}${sl ? ' · ' + L(sl.label) : ''}\n${C.venue.name}, Sungai Petani\n\n${t('wa_msg_pass')}\n${link}\n\n${t('day_note')}`;
+      const own = Common.myDigits(m.phone);
+      $('#waPassBtn').href = `https://wa.me/${own ? '60' + own : ''}?text=${encodeURIComponent(msg)}`;
+      $('#viewPassBtn').href = link;
+    }
   }
 
   function showDone(show) {
@@ -337,7 +353,7 @@
         if (res.slots) { state.slots = res.slots; renderSlots(); }
         return showError(res.error === 'SLOT_FULL' ? t('err_full') : t('err_generic'));
       }
-      state.mine = { ...data, id: res.id };
+      state.mine = { ...data, id: res.id, whatsapp: !!res.whatsapp };
       state.mineVerified = true;
       localStorage.setItem(MY_KEY, JSON.stringify(state.mine));
       showDone(true);

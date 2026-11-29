@@ -24,11 +24,12 @@ const PHOTO_MAX_BYTES = { image: 15 * 1024 * 1024, video: 150 * 1024 * 1024 };
 const ALBUM_FOLDER_NAME = 'Naim & Nayli — Wedding Album';
 
 const RSVP_HEADERS = ['id', 'timestamp', 'name', 'phone', 'attending', 'pax', 'side', 'relation', 'slot', 'group', 'message',
-  'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn', 'reconfirm', 'reconfirmTime', 'reminderSent', 'reminderStatus', 'goodies'];
+  'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn', 'reconfirm', 'reconfirmTime', 'reminderSent', 'reminderStatus', 'goodies', 'confirmSent'];
 const GROUP_HEADERS = ['code', 'name', 'side', 'slot', 'note', 'created'];
 const CONFIG_HEADERS = ['key', 'value'];
 const USHER_HEADERS = ['token', 'name', 'deviceId', 'created', 'lastSeen', 'revoked'];
-const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin', 'giftLog'];
+const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin', 'giftLog', 'photosAdmin', 'setPhotoStatus'];
+const CONTENT_MAX_CHARS = 45000; // story, programme, menu & floor plan edited from the dashboard (one Config cell)
 // Door gift tally: one gift per person handed out at the entrance = headcount through the door
 const GIFT_HEADERS = ['id', 'timestamp', 'count', 'device'];
 const DEFAULT_GIFT_STOCK = 1000;
@@ -76,6 +77,7 @@ function doGet(e) {
     const p = (e && e.parameter) || {};
     if (!p.action || p.action === 'public') return json_(publicData_(p.g));
     if (p.action === 'photos') return json_(publicPhotos_());
+    if (p.action === 'content') return json_(getContent_());
     return json_({ ok: false, error: 'UNKNOWN_ACTION' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -105,6 +107,7 @@ function doPost(e) {
       case 'usherData': return json_(usherData_(usher));
       case 'giftLog': return json_(giftLog_(b, usher));
       case 'setGiftStock': return json_(setGiftStock_(b));
+      case 'setContent': return json_(setContent_(b));
       case 'pairCode': return json_(pairCode_());
       case 'ushers': return json_(listUshers_());
       case 'revokeUsher': return json_(revokeUsher_(b));
@@ -155,7 +158,7 @@ function rsvp_(d) {
   const slot = attending === 'yes' ? String(d.slot || '') : '';
   if (attending === 'yes' && SLOT_IDS.indexOf(slot) < 0) return { ok: false, error: 'INVALID_SLOT' };
 
-  return withLock_(function () {
+  const res = withLock_(function () {
     const rsvps = read_('RSVP', RSVP_HEADERS);
     const existing = findByPhone_(rsvps, phone);
     if (attending === 'yes') {
@@ -170,8 +173,38 @@ function rsvp_(d) {
     });
     if (!existing) { row.checkedIn = false; row.walkIn = false; }
     writeObj_('RSVP', RSVP_HEADERS, row, existing && existing._row);
-    return { ok: true, id: row.id, updated: !!existing };
+    const rowNum = existing ? existing._row : sheet_('RSVP', RSVP_HEADERS).getLastRow();
+    return { ok: true, id: row.id, updated: !!existing, _row: rowNum, _send: attending === 'yes' && !row.confirmSent ? row : null };
   });
+  // WhatsApp confirmation + reception pass right away (outside the lock; only once per guest)
+  if (res.ok && res._send) {
+    try {
+      const sent = sendConfirmation_(res._send);
+      if (sent) setFields_('RSVP', RSVP_HEADERS, res._row, { confirmSent: sent.ok ? now_() : '', reminderStatus: sent.ok ? '' : 'confirm error: ' + sent.error });
+      res.whatsapp = !!(sent && sent.ok);
+    } catch (e) { res.whatsapp = false; }
+  }
+  delete res._send; delete res._row;
+  return res;
+}
+
+function sendConfirmation_(r) {
+  const cfg = twilio_();
+  if (!cfg || !getConfig_().site_url) return null;
+  return sendWhatsApp_(cfg, r.phone, r.name, SLOT_LABELS[r.slot], reminderLink_(r), 'confirm');
+}
+
+// ---------------- Event-hub content (story, programme, menu, floor plan) ----------------
+function getContent_() {
+  const raw = getConfig_().content_json;
+  try { return { ok: true, content: raw ? JSON.parse(raw) : null }; } catch (e) { return { ok: true, content: null }; }
+}
+
+function setContent_(b) {
+  const json = JSON.stringify(b.content || null);
+  if (json.length > CONTENT_MAX_CHARS) return { ok: false, error: 'TOO_LARGE' };
+  setConfig_('content_json', json);
+  return { ok: true };
 }
 
 // ---------------- Guest self-service ----------------
@@ -405,7 +438,9 @@ function usherData_(usher) {
       return { id: String(r.id), name: r.name, phone: String(r.phone || ''), attending: r.attending, pax: Number(r.pax) || 0, slot: r.slot,
         checkedIn: truthy_(r.checkedIn), arrivedPax: Number(r.arrivedPax) || 0, walkIn: truthy_(r.walkIn), goodies: !!r.goodies, reconfirm: r.reconfirm || '' };
     }),
-    gifts: giftTotals_()
+    gifts: giftTotals_(),
+    giftEvents: read_('Gifts', GIFT_HEADERS).map(function (g) { return { timestamp: g.timestamp, count: Number(g.count) || 0 }; }),
+    pendingPhotos: read_('Photos', PHOTO_HEADERS).filter(function (p) { return p.status === 'pending'; }).length
   };
 }
 
@@ -484,14 +519,15 @@ function photoInit_(b) {
   const deviceId = String(b.deviceId || '');
   if (!/^[\w-]{8,64}$/.test(deviceId) || mime.indexOf(type + '/') !== 0 || size <= 0) return { ok: false, error: 'INVALID' };
   if (size > PHOTO_MAX_BYTES[type]) return { ok: false, error: 'TOO_LARGE' };
-  // Shared album is only for guests who have checked in at the venue
-  const guest = findById_(read_('RSVP', RSVP_HEADERS), b.guestId);
-  if (!guest || !truthy_(guest.checkedIn)) return { ok: false, error: 'NOT_CHECKED_IN' };
-  const name = clean_(b.name, 60) || clean_(guest.name, 60);
-  const phone = normPhone_(guest.phone);
+  // Open to anyone with the table QR; limits apply per phone (device) and per RSVP guest if known
+  const guest = b.guestId ? findById_(read_('RSVP', RSVP_HEADERS), b.guestId) : null;
+  const name = clean_(b.name, 60) || (guest ? clean_(guest.name, 60) : '');
+  if (!name) return { ok: false, error: 'INVALID' };
+  const phone = guest ? normPhone_(guest.phone) : '';
+  const guestId = guest ? String(guest.id) : '';
 
   return withLock_(function () {
-    const counts = photoCounts_(read_('Photos', PHOTO_HEADERS), deviceId, phone, String(guest.id));
+    const counts = photoCounts_(read_('Photos', PHOTO_HEADERS), deviceId, phone, guestId);
     if (counts[type] >= PHOTO_LIMITS[type]) return { ok: false, error: 'LIMIT_REACHED', remaining: remaining_(counts) };
 
     const id = newId_('p');
@@ -510,7 +546,7 @@ function photoInit_(b) {
 
     writeObj_('Photos', PHOTO_HEADERS, {
       id: id, timestamp: now_(), deviceId: deviceId, name: name, phone: phone, caption: clean_(b.caption, 300),
-      table: clean_(b.table, 10), type: type, mime: mime, size: size, status: 'uploading', fileId: '', session: session, uploaded: '', guestId: String(guest.id)
+      table: clean_(b.table, 10), type: type, mime: mime, size: size, status: 'uploading', fileId: '', session: session, uploaded: '', guestId: guestId
     });
     counts[type]++;
     return { ok: true, uploadId: id, remaining: remaining_(counts) };
@@ -594,7 +630,7 @@ function deletePhoto_(b) {
 // ---------------- WhatsApp reminders (Twilio) ----------------
 function twilio_() {
   const p = PropertiesService.getScriptProperties();
-  const cfg = { sid: p.getProperty('TWILIO_ACCOUNT_SID'), token: p.getProperty('TWILIO_AUTH_TOKEN'), from: p.getProperty('TWILIO_WHATSAPP_FROM'), contentSid: p.getProperty('TWILIO_CONTENT_SID') };
+  const cfg = { sid: p.getProperty('TWILIO_ACCOUNT_SID'), token: p.getProperty('TWILIO_AUTH_TOKEN'), from: p.getProperty('TWILIO_WHATSAPP_FROM'), contentSid: p.getProperty('TWILIO_CONTENT_SID'), confirmSid: p.getProperty('TWILIO_CONFIRM_CONTENT_SID') };
   if (!cfg.sid || !cfg.token || !cfg.from) return null;
   if (cfg.from.indexOf('whatsapp:') !== 0) cfg.from = 'whatsapp:' + cfg.from;
   return cfg;
@@ -605,12 +641,19 @@ function reminderLink_(r) {
   return site ? site.replace(/\/?$/, '/') + 'guest.html?id=' + encodeURIComponent(r.id) : '';
 }
 
-function sendWhatsApp_(cfg, phone, name, slotLabel, link) {
+/** kind: 'reminder' (3 days before) or 'confirm' (right after RSVP, with the reception pass link). */
+function sendWhatsApp_(cfg, phone, name, slotLabel, link, kind) {
   const to = 'whatsapp:+6' + normPhone_(phone);
   const payload = { From: cfg.from, To: to };
-  if (cfg.contentSid) {
-    payload.ContentSid = cfg.contentSid;
+  const contentSid = kind === 'confirm' ? cfg.confirmSid : cfg.contentSid;
+  if (contentSid) {
+    payload.ContentSid = contentSid;
     payload.ContentVariables = JSON.stringify({ 1: name, 2: slotLabel || '-', 3: link });
+  } else if (kind === 'confirm') {
+    payload.Body = 'Assalamualaikum ' + name + ',\n\nTerima kasih kerana sudi hadir ke Majlis Walimatul Urus ' + COUPLE + '.\n' +
+      'Sabtu, 5 Jun 2027 · Dewan Kenangan (MPSPK), Sungai Petani' + (slotLabel ? '\nSlot anda: ' + slotLabel : '') +
+      '\n\nPas majlis anda:\n' + link +
+      '\n\nPada hari majlis: terus hadir, cenderahati di pintu masuk, imbas QR di meja untuk album & menu.\nJika tidak dapat hadir, buka pas dan tekan "Tidak Hadir".';
   } else {
     payload.Body = 'Assalamualaikum ' + name + ',\n\nPeringatan mesra: Majlis Walimatul Urus ' + COUPLE + ' pada Sabtu, 5 Jun 2027 di Dewan Kenangan (MPSPK), Sungai Petani.' +
       (slotLabel ? '\nSlot kehadiran anda: ' + slotLabel : '') +

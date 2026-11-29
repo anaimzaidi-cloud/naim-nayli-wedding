@@ -66,27 +66,21 @@
     $$('#tabs button').forEach((x) => x.classList.toggle('active', x === b));
     $$('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
     if (b.dataset.tab === 'photos') loadPhotos();
-    if (b.dataset.tab === 'checkin') loadUshers();
+    if (b.dataset.tab === 'settings') loadUshers();
+    if (b.dataset.tab === 'content') loadContentEditor();
+    if (b.dataset.tab === 'live') renderLive();
   }));
   $('#refreshBtn').onclick = () => load().then((ok) => ok && toast('Refreshed'));
 
   // ---------- Select options ----------
   const slotOpts = (first) => `<option value="">${first}</option>` + C.slots.map((s) => `<option value="${s.id}">${esc(s.label.en)}</option>`).join('');
   $('#fSlot').innerHTML = slotOpts('All slots');
-  $('#cSlot').innerHTML = slotOpts('All slots');
   $('#gSlot').innerHTML = C.slots.map((s) => `<option value="${s.id}">${esc(s.label.en)}</option>`).join('');
-  (function defaultCheckinSlot() {
-    const now = new Date();
-    const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
-    if (today !== C.date) return;
-    const hm = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-    const s = C.slots.find((x) => hm >= x.start && hm < x.end);
-    if (s) $('#cSlot').value = s.id;
-  })();
 
   // ---------- Render ----------
   function render() {
-    renderOverview(); renderGuests(); renderGroups(); renderCheckin(); renderReminders(); renderGifts();
+    renderOverview(); renderGuests(); renderGroups(); renderReminders(); renderLive();
+    if (document.activeElement !== $('#giftStock')) $('#giftStock').value = (data.gifts || {}).stock ?? '';
   }
 
   const barClass = (pct) => (pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '');
@@ -215,7 +209,7 @@
     if (!r) return;
     const prev = [r.checkedIn, r.checkInTime, r.arrivedPax];
     r.checkedIn = value; r.checkInTime = value ? new Date().toISOString() : ''; r.arrivedPax = value ? r.arrivedPax || r.pax : '';
-    renderOverview(); renderGuests(); renderCheckin();
+    renderOverview(); renderGuests();
     const res = await action('checkin', { id, value, pax: r.arrivedPax || r.pax });
     if (!res.ok) { [r.checkedIn, r.checkInTime, r.arrivedPax] = prev; render(); }
     else toast(value ? `${r.name} checked in` : `${r.name} unchecked`);
@@ -231,8 +225,6 @@
       const r = data.rsvps.find((x) => x.id === del.dataset.delRsvp);
       if (r && confirm(`Delete response from "${r.name}"? This cannot be undone.`) && (await action('deleteRsvp', { id: r.id })).ok) { toast('Deleted'); load(); }
     }
-    const ci = e.target.closest('[data-ci]');
-    if (ci) setCheckin(ci.dataset.ci, ci.dataset.val === '1');
   });
 
   // ---------- Groups ----------
@@ -303,70 +295,43 @@
     if (res.ok) { e.target.reset(); toast('Group created'); await load(); copy(groupLink(res.group.code, '', res.group.side)); }
   });
 
-  // ---------- Check-in ----------
-  function renderCheckin() {
-    const q = $('#cSearch').value.trim().toLowerCase(), slot = $('#cSlot').value;
-    const yes = data.rsvps.filter((r) => r.attending === 'yes' && (!slot || r.slot === slot));
-    const list = yes.filter((r) => !q || (r.name + ' ' + r.phone).toLowerCase().includes(q))
-      .sort((a, b) => Number(isChecked(a)) - Number(isChecked(b)) || a.name.localeCompare(b.name));
-    const exp = sum(yes, (r) => r.pax), arrived = sum(yes, arrivedPax);
-    const pendingPax = sum(yes.filter((r) => !isChecked(r)), (r) => r.pax);
-    $('#checkinSummary').innerHTML = `<div>Expected <b>${exp}</b> pax</div><div>Arrived <b>${arrived}</b> pax</div><div>Not yet arrived <b>${pendingPax}</b> pax</div><div>Households <b>${yes.filter(isChecked).length}/${yes.length}</b></div><div>Walk-ins <b>${yes.filter(isWalkIn).length}</b></div><div>Gifts given <b>${data.rsvps.filter((r) => r.goodies).length}</b></div>`;
-    $('#checkinList').innerHTML = list.map((r) => {
-      const done = isChecked(r);
-      return `<div class="guest-card ${done ? 'done' : ''}">
-        <div><b>${esc(r.name)}</b>${isWalkIn(r) ? ' <span class="pill">Walk-in</span>' : ''}<small>${esc(r.slot ? slotLabel(r.slot) : '—')} · ${SIDES[r.side] || ''} · ${esc(groupName(r.group))}${done && r.checkInTime ? ' · ' + fmtTime(r.checkInTime) : ''}</small></div>
-        <div style="display:flex;align-items:center;gap:6px">
-          ${done ? `<input class="cap-input" type="number" min="1" max="${C.maxPax}" value="${arrivedPax(r)}" data-arrived="${esc(r.id)}" title="Arrived pax">` : `<span class="pax">${r.pax}</span>`}
-          <button class="btn ${done ? '' : 'primary'}" data-ci="${esc(r.id)}" data-val="${done ? 0 : 1}">${done ? 'Undo' : 'Check in'}</button></div>
+  // ---------- LIVE (floor manager) ----------
+  function renderLive() {
+    const pending = photos.length ? photos.filter((p) => p.status === 'pending').length : 0;
+    const ins = Insights.compute({ rsvps: data.rsvps, gifts: data.gifts || { stock: 0, given: 0, remaining: 0 }, giftEvents: data.giftEvents || [], pendingPhotos: pending });
+    const yes = data.rsvps.filter((r) => r.attending === 'yes');
+    const phaseText = { before: 'Before the event', live: 'LIVE', after: 'Event finished' }[ins.phase];
+    $('#livePhase').textContent = phaseText + (ins.current ? ` · now ${ins.current.label.en}` : ins.next && ins.minsToNext !== null ? ` · next slot in ${ins.minsToNext} min` : '');
+    $('#livePhase').className = 'live-phase ' + ins.phase;
+    $('#liveAlerts').innerHTML = ins.alerts.map((a) => `<div class="alert ${a.level}">${esc(a.en)}</div>`).join('');
+    const cur = ins.current ? ins.bySlot[ins.current.id] : null;
+    const nxt = ins.next ? ins.bySlot[ins.next.id] : null;
+    const kpi = (l, v, s, cls = '') => `<div class="kpi ${cls}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+    $('#liveKpis').innerHTML = [
+      kpi('Through the door', ins.door, `of ${ins.expectedTotal} RSVP pax (${ins.expectedTotal ? Math.round((ins.door / ins.expectedTotal) * 100) : 0}%)`),
+      kpi('Gifts left', ins.remaining, ins.etaMin !== null ? `runs out in ~${ins.etaMin} min` : `of ${ins.stock} stock`, ins.stock && ins.remaining <= Math.max(20, ins.stock * 0.1) ? 'bad' : ''),
+      kpi('Projected need', ins.projectedNeed, ins.shortBy > 0 ? `short by ${ins.shortBy}` : `${ins.stock - ins.projectedNeed} spare`, ins.shortBy > 0 ? 'bad' : ''),
+      cur ? kpi('Current slot', `${cur.door} / ${cur.expected}`, `${ins.current.label.en} · in / expected`) : kpi('Arrivals (10 min)', ins.rate10, 'people'),
+      nxt ? kpi('Next slot', nxt.expected, `${ins.next.label.en}${ins.minsToNext !== null ? ` · in ${ins.minsToNext} min` : ''}`) : kpi('RSVP households', yes.length, `${sum(yes, (r) => r.pax)} pax`),
+      kpi('Photos waiting', pending, pending ? 'approve in Photos tab' : 'all reviewed', pending ? 'attn' : '')
+    ].join('');
+    $('#liveSlots').innerHTML = C.slots.map((s) => {
+      const b = ins.bySlot[s.id], max = Math.max(b.expected, b.door, 1);
+      const isCur = ins.current && ins.current.id === s.id;
+      const diff = b.door - b.expected;
+      return `<div class="live-bar ${isCur ? 'cur' : ''}">
+        <span>${esc(s.label.en)}</span>
+        <div class="bar"><i class="exp" style="width:${(b.expected / max) * 100}%"></i><i class="door" style="width:${(b.door / max) * 100}%"></i></div>
+        <span class="val"><b>${b.door}</b> / ${b.expected} <small class="${diff > 0 ? 'up' : ''}">${b.door ? (diff > 0 ? '+' : '') + diff : ''}</small></span>
       </div>`;
-    }).join('') || '<p class="muted">No guests match.</p>';
-    $('#checkinMode').value = data.checkinMode || 'auto';
-    $('#checkinState').textContent = data.checkinOpen ? '● Self check-in is OPEN' : '○ Self check-in is closed';
+    }).join('');
+    $('#liveUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-MY');
   }
-  ['#cSearch', '#cSlot'].forEach((s) => $(s).addEventListener('input', renderCheckin));
-  $('#checkinMode').addEventListener('change', async (e) => {
-    const res = await action('setCheckinMode', { mode: e.target.value });
-    if (res.ok) { toast('Check-in mode saved'); load(); }
-  });
-  document.addEventListener('change', async (e) => {
-    const id = e.target.dataset && e.target.dataset.arrived;
-    if (!id) return;
-    const r = data.rsvps.find((x) => x.id === id);
-    const pax = Math.min(C.maxPax, Math.max(1, parseInt(e.target.value, 10) || 1));
-    if ((await action('checkin', { id, value: true, pax })).ok) { r.arrivedPax = pax; renderOverview(); renderCheckin(); toast('Arrived pax updated'); }
-  });
 
-  // ---------- Door gifts & headcount ----------
-  // Which slot a timestamp falls into (Malaysia time); before the first slot counts as slot 1, after the last as the last slot
-  function slotAt(iso) {
-    const hm = new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-    return (C.slots.find((s) => hm >= s.start && hm < s.end) || (hm < C.slots[0].start ? C.slots[0] : C.slots[C.slots.length - 1])).id;
-  }
-  function renderGifts() {
-    const g = data.gifts || { stock: 0, given: 0, remaining: 0 };
-    const yes = data.rsvps.filter((r) => r.attending === 'yes' && !isWalkIn(r));
-    const expected = sum(yes, (r) => r.pax);
-    const need = Math.max(expected, g.given);
-    const left = g.stock - need;
-    $('#giftKpis').innerHTML = [
-      ['Through the door (pax)', g.given, `${sum(data.rsvps, arrivedPax)} also self checked-in`],
-      ['Gifts remaining', g.remaining, `of ${g.stock} stock`],
-      ['RSVP expected (pax)', expected, 'attending, excl. walk-ins'],
-      ['Projected left over', left, left < 0 ? `⚠ short by ${-left} — prepare more` : 'stock − max(RSVP, given)']
-    ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
-    if (document.activeElement !== $('#giftStock')) $('#giftStock').value = g.stock;
-    const bySlot = {};
-    (data.giftEvents || []).forEach((e) => { const s = slotAt(e.timestamp); bySlot[s] = (bySlot[s] || 0) + e.count; });
-    $('#giftSlots').innerHTML = '<thead><tr><th>Slot</th><th class="num">RSVP pax</th><th class="num">Through door</th><th class="num">Difference</th></tr></thead><tbody>' +
-      C.slots.map((s) => {
-        const rs = sum(yes.filter((r) => r.slot === s.id), (r) => r.pax), door = bySlot[s.id] || 0;
-        return `<tr><td>${esc(s.label.en)}</td><td class="num">${rs}</td><td class="num"><b>${door}</b></td><td class="num">${door - rs > 0 ? '+' : ''}${door - rs}</td></tr>`;
-      }).join('') + '</tbody>';
-  }
+  // ---------- Settings: gift stock ----------
   $('#saveGiftStock').onclick = async () => {
     const res = await action('setGiftStock', { stock: $('#giftStock').value });
-    if (res.ok) { data.gifts = res.gifts; renderGifts(); toast('Gift stock saved'); }
+    if (res.ok) { data.gifts = res.gifts; renderLive(); toast('Gift stock saved'); }
   };
 
   // ---------- Usher devices ----------
@@ -473,6 +438,7 @@
     photos = res.photos.filter((p) => p.fileId).sort((a, b) => String(b.uploaded || b.timestamp).localeCompare(String(a.uploaded || a.timestamp)));
     if (res.albumUrl) { $('#albumLink').href = res.albumUrl; $('#albumLink').hidden = false; }
     renderPhotos();
+    renderLive();
   }
   function renderPhotos() {
     const f = $('#pFilter').value;
@@ -518,7 +484,144 @@
   });
   $('#lbClose').onclick = () => { $('#lightbox').hidden = true; $('#lbBody').innerHTML = ''; };
 
+  // ---------- CONTENT editor (event hub: programme, menu, floor plan, story) ----------
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const defaultContent = () => clone({ programme: C.programme, ...C.content });
+  let content = null, planSel = null;
+  async function loadContentEditor() {
+    if (!content) {
+      try {
+        const res = await API.content();
+        content = res.ok && res.content ? { ...defaultContent(), ...res.content } : defaultContent();
+      } catch (e) { content = defaultContent(); }
+    }
+    renderContentEditor();
+  }
+  const inp = (path, value, ph = '', cls = '') => `<input class="${cls}" data-bind="${path}" value="${esc(value ?? '')}" placeholder="${esc(ph)}">`;
+  const area = (path, value, ph = '', rows = 3, lines = false) => `<textarea rows="${rows}" data-bind="${path}" ${lines ? 'data-lines' : ''} placeholder="${esc(ph)}">${esc(lines ? (value || []).join('\n') : value ?? '')}</textarea>`;
+  function renderContentEditor() {
+    const c = content;
+    $('#edProgramme').innerHTML = c.programme.map((p, i) => `
+      <div class="ed-row">${inp(`programme|${i}|time`, p.time, '11:00', 'w-time')}${inp(`programme|${i}|ms`, p.ms, 'Aktiviti (BM)')}${inp(`programme|${i}|en`, p.en, 'Activity (EN)')}
+        <button class="btn sm danger" data-ed-del="programme|${i}">×</button></div>`).join('');
+    $('#edStations').innerHTML = c.stations.map((s, i) => `
+      <div class="ed-card" style="border-left:6px solid ${esc(s.color)}">
+        <div class="ed-row"><b>${i + 1}.</b>${inp(`stations|${i}|name|ms`, s.name.ms, 'Nama stesen (BM)')}${inp(`stations|${i}|name|en`, s.name.en, 'Station name (EN)')}
+          <input type="color" data-bind="stations|${i}|color" value="${esc(s.color)}"><button class="btn sm danger" data-ed-del="stations|${i}">Delete</button></div>
+        ${area(`stations|${i}|items`, s.items, 'One dish per line', 4, true)}
+        ${c.plan.some((p) => p.id === s.id) ? '' : `<button class="btn sm" data-ed-onplan="${esc(s.id)}">+ Put on floor plan</button>`}
+      </div>`).join('');
+    $('#edStory').innerHTML = c.story.map((s, i) => `
+      <div class="ed-card">
+        <div class="ed-row">${inp(`story|${i}|when|ms`, s.when.ms, 'Bila (BM)')}${inp(`story|${i}|when|en`, s.when.en, 'When (EN)')}
+          <button class="btn sm" data-ed-move="story|${i}|-1">↑</button><button class="btn sm" data-ed-move="story|${i}|1">↓</button><button class="btn sm danger" data-ed-del="story|${i}">×</button></div>
+        <div class="ed-row">${inp(`story|${i}|title|ms`, s.title.ms, 'Tajuk (BM)')}${inp(`story|${i}|title|en`, s.title.en, 'Title (EN)')}</div>
+        <div class="ed-row">${area(`story|${i}|text|ms`, s.text.ms, 'Cerita (BM)', 4)}${area(`story|${i}|text|en`, s.text.en, 'Story (EN)', 4)}</div>
+      </div>`).join('');
+    renderPlanEditor();
+  }
+  function renderPlanEditor() {
+    const byId = Object.fromEntries(content.stations.map((s) => [s.id, s]));
+    $('#edPlan').innerHTML = content.plan.map((it, i) => {
+      const st = it.kind === 'station' ? byId[it.id] : null;
+      const label = st ? st.name.en : (it.label || {}).en || it.id;
+      return `<div class="pe-item ${it.kind} ${planSel === i ? 'sel' : ''}" data-pi="${i}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;height:${it.h}%;${st ? `background:${esc(st.color)}` : ''}">
+        <span>${esc(label)}</span><i class="pe-resize" data-resize="${i}"></i></div>`;
+    }).join('');
+    const it = content.plan[planSel];
+    $('#edPlanProps').innerHTML = it ? `
+      <b>${esc(it.kind === 'station' ? (byId[it.id] || {}).name?.en || it.id : (it.label || {}).en || it.id)}</b>
+      ${it.kind !== 'station' ? `<div class="ed-row">${inp(`plan|${planSel}|label|ms`, (it.label || {}).ms, 'Label (BM)')}${inp(`plan|${planSel}|label|en`, (it.label || {}).en, 'Label (EN)')}</div>
+        <label>Type <select data-bind="plan|${planSel}|kind"><option value="fixed" ${it.kind === 'fixed' ? 'selected' : ''}>Fixed (dais, door…)</option><option value="zone" ${it.kind === 'zone' ? 'selected' : ''}>Zone (tables area)</option></select></label>` : '<p class="muted small">Food station — edit its name, colour and dishes in “Menu stations”.</p>'}
+      <p class="muted small">Drag to move · drag the corner to resize · x ${Math.round(it.x)}% y ${Math.round(it.y)}% · ${Math.round(it.w)}×${Math.round(it.h)}</p>
+      <button class="btn sm danger" data-ed-del="plan|${planSel}">Remove from plan</button>` : '<p class="muted small">Click an item on the plan to edit it.</p>';
+  }
+  // Generic binding: data-bind="a|0|b" → content.a[0].b
+  function setPath(path, value) {
+    const keys = path.split('|');
+    let o = content;
+    keys.slice(0, -1).forEach((k) => { if (o[k] == null) o[k] = {}; o = o[k]; });
+    o[keys[keys.length - 1]] = value;
+  }
+  $('[data-panel="content"]').addEventListener('input', (e) => {
+    const p = e.target.dataset.bind;
+    if (!p) return;
+    setPath(p, e.target.hasAttribute('data-lines') ? e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) : e.target.value);
+    $('#edDirty').hidden = false;
+    if (p.startsWith('plan|') || /\|color$|\|name\|en$/.test(p)) renderPlanEditor();
+    if (/\|color$/.test(p)) e.target.closest('.ed-card').style.borderLeftColor = e.target.value;
+  });
+  $('[data-panel="content"]').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-ed-del]'), m = e.target.closest('[data-ed-move]'), a = e.target.closest('[data-ed-add]'), op = e.target.closest('[data-ed-onplan]');
+    if (!d && !m && !a && !op) return;
+    if (d) {
+      const [list, i] = d.dataset.edDel.split('|');
+      const removed = content[list].splice(Number(i), 1)[0];
+      if (list === 'stations') content.plan = content.plan.filter((p) => p.id !== removed.id);
+      if (list === 'plan') planSel = null;
+    }
+    if (m) {
+      const [list, i, dir] = m.dataset.edMove.split('|').map((x, k) => (k ? Number(x) : x));
+      const j = i + dir;
+      if (j >= 0 && j < content[list].length) [content[list][i], content[list][j]] = [content[list][j], content[list][i]];
+    }
+    if (a) {
+      const kind = a.dataset.edAdd;
+      if (kind === 'programme') content.programme.push({ time: '', ms: '', en: '' });
+      if (kind === 'story') content.story.push({ when: { ms: '', en: '' }, title: { ms: '', en: '' }, text: { ms: '', en: '' } });
+      if (kind === 'station') {
+        const id = 'st' + Date.now().toString(36);
+        content.stations.push({ id, color: '#7A1F3D', name: { ms: 'Stesen baharu', en: 'New station' }, items: [] });
+        content.plan.push({ id, kind: 'station', x: 40, y: 40, w: 18, h: 14 });
+      }
+      if (kind === 'fixed') content.plan.push({ id: 'f' + Date.now().toString(36), kind: 'fixed', label: { ms: 'Label', en: 'Label' }, x: 40, y: 40, w: 20, h: 10 });
+    }
+    if (op) content.plan.push({ id: op.dataset.edOnplan, kind: 'station', x: 40, y: 40, w: 18, h: 14 });
+    $('#edDirty').hidden = false;
+    renderContentEditor();
+  });
+  // Floor plan drag / resize (pointer events work with mouse and touch)
+  let drag = null;
+  $('#edPlan').addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('[data-pi]');
+    if (!el) return;
+    const i = Number(el.dataset.pi), it = content.plan[i], box = $('#edPlan').getBoundingClientRect();
+    drag = { i, el, box, sx: e.clientX, sy: e.clientY, start: { ...it }, resize: !!e.target.closest('[data-resize]') };
+    if (planSel !== i) { planSel = i; renderPlanEditor(); drag.el = $(`[data-pi="${i}"]`); }
+    $('#edPlan').setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  $('#edPlan').addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = ((e.clientX - drag.sx) / drag.box.width) * 100, dy = ((e.clientY - drag.sy) / drag.box.height) * 100;
+    const it = content.plan[drag.i], s = drag.start;
+    if (drag.resize) { it.w = Math.max(6, Math.min(100 - s.x, s.w + dx)); it.h = Math.max(5, Math.min(100 - s.y, s.h + dy)); }
+    else { it.x = Math.max(0, Math.min(100 - s.w, s.x + dx)); it.y = Math.max(0, Math.min(100 - s.h, s.y + dy)); }
+    Object.assign(drag.el.style, { left: it.x + '%', top: it.y + '%', width: it.w + '%', height: it.h + '%' });
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const it = content.plan[drag.i];
+    ['x', 'y', 'w', 'h'].forEach((k) => { it[k] = Math.round(it[k] * 10) / 10; });
+    drag = null; $('#edDirty').hidden = false; renderPlanEditor();
+  };
+  $('#edPlan').addEventListener('pointerup', endDrag);
+  $('#edPlan').addEventListener('pointercancel', endDrag);
+
+  $('#edSave').onclick = async () => {
+    const res = await action('setContent', { content });
+    if (res.ok) { $('#edDirty').hidden = true; toast('Saved — guests see it now'); }
+  };
+  $('#edReset').onclick = () => {
+    if (!confirm('Replace everything here with the original defaults from config.js? (Not saved until you press Save.)')) return;
+    content = defaultContent(); planSel = null; $('#edDirty').hidden = false; renderContentEditor();
+  };
+
   // ---------- Boot ----------
   if (key) load(true).then((ok) => ok && loadPhotos());
-  setInterval(() => { if (!$('#app').hidden && !document.hidden) load(true); }, 60000);
+  setInterval(() => {
+    if ($('#app').hidden || document.hidden) return;
+    load(true);
+    if (!$('[data-panel="live"]').hidden) loadPhotos();
+  }, 30000);
 })();

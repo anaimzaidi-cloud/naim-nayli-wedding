@@ -118,10 +118,10 @@
     photoInit(b) {
       const d = db(), type = b.type === 'video' ? 'video' : 'image';
       if (!String(b.mime || '').startsWith(type + '/')) return { ok: false, error: 'INVALID' };
-      const g = d.rsvps.find((x) => x.id === b.guestId);
-      if (!g || !g.checkedIn) return { ok: false, error: 'NOT_CHECKED_IN' };
-      const phone = normPhone(g.phone);
-      b.name = clean(b.name, 60) || g.name;
+      const g = b.guestId ? d.rsvps.find((x) => x.id === b.guestId) : null;
+      const phone = g ? normPhone(g.phone) : '';
+      b.name = clean(b.name, 60) || (g ? g.name : '');
+      if (!b.name) return { ok: false, error: 'INVALID' };
       const c = photoCounts(d, b.deviceId, phone);
       if (c[type] >= PHOTO_LIMITS[type]) return { ok: false, error: 'LIMIT_REACHED', remaining: remaining(c) };
       const id = rid('p');
@@ -154,6 +154,7 @@
 
   function demoGet(params) {
     const d = db();
+    if (params.action === 'content') return { ok: true, content: d.config.content_json ? JSON.parse(d.config.content_json) : null };
     if (params.action === 'photos') {
       return { ok: true, photos: d.photos.filter((p) => p.status === 'approved').reverse().map(({ id, fileId, type, name, caption, table, uploaded, dataUrl }) => ({ id, fileId, type, name, caption, table, timestamp: uploaded, dataUrl })) };
     }
@@ -163,7 +164,7 @@
     return { ok: true, slots: slotsInfo(d), group: g ? { code: g.code, name: g.name, side: g.side, slot: g.slot } : null, wishes };
   }
 
-  const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin', 'giftLog'];
+  const USHER_ACTIONS = ['usherWhoami', 'usherData', 'checkin', 'goodies', 'adminWalkin', 'giftLog', 'photosAdmin', 'setPhotoStatus'];
   const giftTotals = (d) => {
     const stock = d.config.gift_stock != null ? Number(d.config.gift_stock) : 1000;
     const given = (d.gifts || []).reduce((a, g) => a + g.count, 0);
@@ -175,7 +176,10 @@
     if (b.key !== DEMO_ADMIN_KEY && !usher) return { ok: false, error: 'UNAUTHORIZED' };
     switch (b.action) {
       case 'usherWhoami': return { ok: true, name: usher ? usher.name : 'Admin' };
-      case 'usherData': return { ok: true, rsvps: d.rsvps.map((r) => ({ ...r, goodies: !!r.goodies })), gifts: giftTotals(d) };
+      case 'usherData':
+        return { ok: true, rsvps: d.rsvps.map((r) => ({ ...r, goodies: !!r.goodies })), gifts: giftTotals(d),
+          giftEvents: (d.gifts || []).map(({ timestamp, count }) => ({ timestamp, count })), pendingPhotos: d.photos.filter((p) => p.status === 'pending').length };
+      case 'setContent': d.config.content_json = JSON.stringify(b.content || null); save(d); return { ok: true };
       case 'giftLog': {
         d.gifts = d.gifts || [];
         const seen = new Set(d.gifts.map((g) => g.id));
@@ -263,6 +267,7 @@
     normPhone,
     async publicData(groupCode) { return DEMO ? delay(demoGet({ action: 'public', g: groupCode || '' })) : get({ action: 'public', g: groupCode || '' }); },
     async photos() { return DEMO ? delay(demoGet({ action: 'photos' })) : get({ action: 'photos' }); },
+    async content() { return DEMO ? delay(demoGet({ action: 'content' })) : get({ action: 'content' }); },
     async rsvp(data) { return DEMO ? delay(demoPublic.rsvp(data)) : post({ action: 'rsvp', data }); },
     // Public guest actions: lookup, guest, reconfirm, selfCheckin, walkin, photoInit, photoChunk
     async call(action, payload = {}) {

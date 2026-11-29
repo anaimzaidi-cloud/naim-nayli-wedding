@@ -4,31 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>Kaunter Pendaftaran · Naim &amp; Nayli</title>
+  <title>Kaunter Petugas · Naim &amp; Nayli</title>
   <meta name="theme-color" content="#1F7A6F">
   <link rel="icon" href="assets/tile.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261201">
-  <link rel="stylesheet" href="glass.css?v=20261201">
-  <link rel="stylesheet" href="pages.css?v=20261201">
-  <script src="config.js?v=20261201"></script>
+  <link rel="stylesheet" href="styles.css?v=20261202">
+  <link rel="stylesheet" href="glass.css?v=20261202">
+  <link rel="stylesheet" href="pages.css?v=20261202">
+  <script src="config.js?v=20261202"></script>
   <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
 </head>
 <body class="page kaunter">
   <div id="demoBanner" class="demo-banner" hidden>Demo</div>
   <main class="page-main">
-    <header class="page-head">
-      <p class="eyebrow">Kaunter Pendaftaran</p>
-      <h1 class="script couple-short">Naim <em>&amp;</em> Nayli</h1>
-      <p class="date-line" id="stats">—</p>
+    <header class="k-head">
+      <div><b class="script">Naim &amp; Nayli</b><small id="usherName">Kaunter Petugas</small></div>
+      <div class="k-live"><b id="headDoor">0</b><span>orang masuk</span></div>
+      <div class="k-live"><b id="headLeft">0</b><span>baki cenderahati</span></div>
+      <div class="k-sync" id="syncDot" title="Status penghantaran">●</div>
     </header>
 
-    <!-- Pair this device (once). Codes are created on the dashboard: Check-in → Usher devices -->
+    <!-- Pair this device (once). Codes are created on the dashboard: Settings → Usher devices -->
     <section class="card" id="login" hidden>
       <h2 class="section-title">Daftar Peranti Petugas</h2>
-      <p class="muted small">Minta kod 6 digit daripada pengantin / admin (Dashboard → Check-in → Usher devices).</p>
+      <p class="muted small">Minta kod 6 digit daripada pengantin / pengurus majlis (Dashboard → Settings → Usher devices).</p>
       <form id="loginForm">
         <label class="field"><span>Nama peranti</span><input id="devName" maxlength="40" placeholder="cth: Tablet Pintu 1" required></label>
         <label class="field"><span>Kod 6 digit</span><input id="pairCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
@@ -38,45 +39,73 @@
     </section>
 
     <div id="app" hidden>
-      <div class="k-tabs k-tabs-3">
+      <nav class="k-tabs k-tabs-5">
         <button class="active" data-tab="gift">Cenderahati</button>
+        <button data-tab="status">Status <span class="k-badge" id="alertBadge" hidden></span></button>
+        <button data-tab="photos">Foto <span class="k-badge" id="photoBadge" hidden></span></button>
         <button data-tab="search">Cari</button>
         <button data-tab="new">+ Baru</button>
-      </div>
+      </nav>
 
-      <!-- Door gift pad: tap the number of people in the group = gifts handed out -->
+      <!-- ===== GIFT PAD ===== -->
       <section class="card" data-panel="gift">
-        <div class="gift-total">
-          <div><b id="giftGiven">0</b><span>diberi</span></div>
-          <div><b id="giftLeft">0</b><span>baki stok</span></div>
-        </div>
-        <p class="field-label center">Bilangan orang dalam kumpulan</p>
+        <p class="k-hint">Beri <b>1 cenderahati seorang</b>, kemudian tekan <b>bilangan orang</b> dalam kumpulan.</p>
         <div class="gift-pad" id="giftPad">
           <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
           <button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button><button data-n="8">8</button>
         </div>
         <div class="gift-more">
-          <button type="button" data-more="-1">&minus;</button>
+          <span>Kumpulan besar:</span>
+          <button type="button" data-more="-1" aria-label="kurang">&minus;</button>
           <input id="giftMore" type="number" value="10" min="9" max="50" readonly>
-          <button type="button" data-more="1">+</button>
+          <button type="button" data-more="1" aria-label="tambah">+</button>
           <button type="button" class="btn btn-primary" id="giftMoreBtn">Rekod</button>
         </div>
-        <div class="gift-last" id="giftLast" hidden></div>
+
+        <div class="k-history">
+          <div class="k-history-head">
+            <b>Rekod terkini (peranti ini)</b>
+            <span class="k-fix">Pembetulan:
+              <button type="button" data-fix="-1">−1</button>
+              <button type="button" data-fix="1">+1</button>
+            </span>
+          </div>
+          <ul id="history"><li class="muted">Belum ada rekod.</li></ul>
+        </div>
         <p class="small muted center" id="syncState"></p>
       </section>
 
-      <!-- Search -->
+      <!-- ===== STATUS (live insights) ===== -->
+      <section class="card" data-panel="status" hidden>
+        <div class="k-alerts" id="alerts"></div>
+        <div class="k-tiles" id="tiles"></div>
+        <h3 class="k-sub">Ikut slot</h3>
+        <div id="slotBars"></div>
+        <p class="small muted center" id="statusUpdated"></p>
+      </section>
+
+      <!-- ===== PHOTOS (approve for the screen) ===== -->
+      <section class="card" data-panel="photos" hidden>
+        <div class="k-seg" id="photoFilter">
+          <button class="active" data-f="pending">Menunggu</button>
+          <button data-f="approved">Dipaparkan</button>
+          <button data-f="hidden">Disembunyi</button>
+        </div>
+        <div class="k-photos" id="photoGrid"></div>
+      </section>
+
+      <!-- ===== SEARCH ===== -->
       <section class="card" data-panel="search" hidden>
         <input id="q" class="k-search" type="search" placeholder="Nama atau no. telefon…" autocomplete="off">
         <div id="results" class="k-results"></div>
       </section>
 
-      <!-- Walk-in -->
+      <!-- ===== NEW GUEST (optional) ===== -->
       <section class="card" data-panel="new" hidden>
         <form id="walkForm" novalidate>
-          <label class="field"><span>Nama</span><input name="name" maxlength="100" required autocomplete="off"></label>
           <p class="muted small">Pilihan — hanya jika tetamu mahu pautan album melalui WhatsApp. Cenderahati tetap direkod di tab Cenderahati.</p>
-          <label class="field"><span>No. Telefon (untuk pautan album)</span>
+          <label class="field"><span>Nama</span><input name="name" maxlength="100" required autocomplete="off"></label>
+          <label class="field"><span>No. Telefon</span>
             <span class="phone-field"><span class="cc">+60</span><input name="phone" type="tel" inputmode="numeric" maxlength="14" placeholder="12-345 6789"></span>
           </label>
           <div class="field"><span>Tetamu pihak</span>
@@ -93,18 +122,20 @@
             </div>
           </div>
           <p class="form-error" id="walkErr" hidden></p>
-          <button class="btn btn-primary btn-block btn-big" type="submit">Daftar &amp; Masuk</button>
+          <button class="btn btn-primary btn-block btn-big" type="submit">Daftar</button>
         </form>
         <div id="walkDone" hidden></div>
       </section>
 
-      <p class="center small"><span id="usherName"></span> · <a href="#" id="logout">Nyahdaftar peranti</a></p>
+      <p class="center small k-foot"><a href="#" id="logout">Nyahdaftar peranti</a></p>
     </div>
   </main>
   <div id="toast" class="k-toast" hidden></div>
+  <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose" aria-label="Tutup">&times;</button><div id="lbBody"></div></div>
 
-  <script src="common.js?v=20261201"></script>
-  <script src="api.js?v=20261201"></script>
-  <script src="kaunter.js?v=20261201"></script>
+  <script src="common.js?v=20261202"></script>
+  <script src="api.js?v=20261202"></script>
+  <script src="insights.js?v=20261202"></script>
+  <script src="kaunter.js?v=20261202"></script>
 </body>
 </html>

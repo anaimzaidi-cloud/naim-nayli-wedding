@@ -61,15 +61,23 @@ search a name and tap *Check in*. Arrival counts update on the Overview.
 **Other**: guests can re-submit with the same phone number to update their RSVP (no duplicates). Export the guest list
 as CSV from the Guests tab. All raw data is also visible in the Google Sheet.
 
-## 5. Wedding-day features (check-in, photos, reminders)
+## 5. Wedding-day features
 
-| Page | Purpose |
-|---|---|
-| `guest.html?checkin=1` | Entrance self check-in (QR poster). Recognises the guest's phone, or they type their number; walk-ins fill name + pax |
-| `guest.html?id=…` | Personal link: 1-tap reconfirm (from reminder), personal QR. Ushers signed in to the dashboard on that phone get a **Check In** button |
-| `photos.html?t=12` | Table QR: take photo / record video (limit 5 photos + 1 video per phone, video ≤ 60 s), wishes, approved gallery |
-| `slideshow.html` | Hall TV/projector: approved photos + guest wishes, with a QR to share more |
-| `print.html` | Print/PDF the entrance poster, photo poster and table cards (4 per A4) |
+| Page | Who | Purpose |
+|---|---|---|
+| `photos.html?t=12` | Guests (table QR — the only QR) | Event hub: **Kongsi** (photo/video, 5 photos + 1 video per phone, ≤ 60 s) · **Aturcara** · **Menu & hall plan** · **Kisah Kami** |
+| `guest.html?id=…` | Guests (link in WhatsApp) | Reception pass + **Hadir / Tidak Hadir** (Tidak Hadir is just recorded, no follow-up) |
+| `kaunter.html` | Usher tablets (paired) | Gift pad with history/undo/±1 · Status (live alerts) · Foto (approve for screen) · Cari · + Baru |
+| `dashboard.html` | Couple / floor manager | **Live** · RSVP · Guests · Links · Photos · Reminders · **Content** (story, programme, menu, floor plan) · Settings |
+| `slideshow.html` | Hall screen | Approved photos + wishes |
+| `print.html` | — | Table cards + poster with the album QR |
+
+**After RSVP:** the guest gets the reception pass on WhatsApp right away — automatically via Twilio
+(set `TWILIO_CONFIRM_CONTENT_SID` to an approved template with `{{1}}` name, `{{2}}` slot, `{{3}}` pass link), and a
+**"Simpan Pas di WhatsApp"** button on the RSVP page works even without Twilio.
+
+**Content** (story, programme, menu stations, floor plan) starts from the defaults in `config.js → content` and is
+edited live from Dashboard → Content (drag/resize stations on the plan, then Save). Guests see changes immediately.
 
 ### Update the backend (needed once for these features)
 1. Apps Script → replace all code with the new `apps-script/Code.gs` → Save.
@@ -100,27 +108,24 @@ so nothing at the door may need more than a few seconds.
 
 | Who | Entrance (only step) | Optional, away from the door |
 |---|---|---|
-| Everyone (RSVP, walk-in, makcik/pakcik without phone) | Usher hands 1 gift per person and taps the group size on the **gift pad** (`kaunter.html`) — ~3 s, no names/phones | — |
-| Guests with a smartphone | — | Hallway banner or **table QR** → recognised → 1 tap "Saya sudah sampai" → photo album unlocks |
-| Guest asks "am I registered?" / wants album link | — | Usher **Cari** tab (search) or **+ Baru** → WhatsApp album link |
+| Everyone (RSVP, walk-in, makcik/pakcik without phone) | Usher hands 1 gift per person and taps the group size on the **gift pad** (`kaunter.html`) — ~3 s, no names/phones | Table QR → album, menu, programme, story |
+| Guest asks "am I registered?" / wants album link | — | Usher **Cari** tab or **+ Baru** → WhatsApp album link |
 
-- **Gift pad = headcount**: gifts given = people through the door. Works **offline** (taps are queued on the tablet and
-  synced automatically; retries are never double counted). **Batal** undoes the last tap.
-- Dashboard → Check-in → **Door gifts & headcount**: stock, given, remaining, RSVP expected, projected left-over, and
-  door count per slot vs RSVP. Set the gift stock there.
-- Usher devices: Dashboard → Check-in → **Usher devices → + Add usher device** shows a 6-digit code + QR (30 min).
-  Scan it on each usher tablet and give it a name. Only paired devices can tap gifts / check guests in; they never get
-  the admin key. **Revoke** anytime.
-- Reminder links (`guest.html?id=…`) already identify the guest — no typing on phone or laptop. The RSVP page no longer
-  shows a QR (nothing needs to be shown at the door).
+- **Gift pad = headcount**: gifts given = people through the door. Works **offline** (queued on the tablet, synced
+  automatically, never double counted). Every tap is listed with its own **Batal**, plus **−1 / +1** corrections.
+- **Live** (dashboard) and **Status** (tablet) show the same insights: through the door vs RSVP, gifts left + minutes
+  until they run out, projected shortfall, current / next slot, photos waiting — with alerts telling you what to do.
+  Rehearse with `?now=2027-06-05T12:10` in the URL.
+- Usher devices: Dashboard → **Settings → Usher devices → + Add usher device** (6-digit code + QR, 30 min). Paired
+  tablets can tap gifts, search, register and **approve photos for the hall screen**; they can't delete, change
+  settings or edit content. **Revoke** anytime.
 - Backup if all tablets fail: paper tally sheet at the door; type the total into a tablet when it's back.
 
 ### On the day
-- **Check-in tab → Mode**: *Auto* opens self check-in only on 5 June 2027. Use *Open now* to test, then set back to *Auto*.
-- Print `print.html` (Save as PDF for the printer): hallway banner, photo poster, and table cards.
-- Pair the door tablets the day before; set the gift stock; keep a power bank per tablet.
-- Photos arrive in the Drive album as **pending**; approve them in **Dashboard → Photos** to show them in the guest
-  gallery and the hall slideshow. Uploaded files are viewable by anyone who has the exact file link (needed for the
+- Print `print.html` (Save as PDF): table cards (album QR) + one big poster.
+- Pair the door tablets the day before; set the gift stock in Settings; keep a power bank per tablet.
+- Photos arrive in the Drive album as **pending**; approve them on a tablet (Foto tab) or Dashboard → Photos to show
+  them in the guest gallery and the hall slideshow. Uploaded files are viewable by anyone who has the exact file link (needed for the
   gallery), but only approved ones are listed.
 
 ## Themes
