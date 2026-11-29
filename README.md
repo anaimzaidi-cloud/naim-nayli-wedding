@@ -93,6 +93,26 @@ as CSV from the Guests tab. All raw data is also visible in the Google Sheet.
 - Testing with the Twilio sandbox: leave `TWILIO_CONTENT_SID` empty and use the sandbox number; recipients must
   first join your sandbox.
 
+### Event-day flow (closed loop)
+
+```
+Hallway banner QR ──► phone recognised? ──yes──► "Saya sudah sampai" ──► ENTRY PASS (live clock)
+        │                    │no                                            │
+        │                    └─► type phone ─► found ─────────────────────► │
+        │                                  └─► not found ─► name + pax ───► │
+        ▼                                                                   ▼
+No phone / problem ──► USHER COUNTER (kaunter.html)            Hall door: usher sees pass ─► enter
+                       search ─► "Masuk"  or  + Tetamu Baru (15 s)          │
+                       └─► "Hantar Pas & Album" (WhatsApp) ─► guest gets pass link
+                                                                            ▼
+Table QR ─► photos.html ─► checked in? ─yes─► upload  │no─► "Daftar Kehadiran" ─► check-in ─► back to album
+Goodies: usher taps "Cenderahati" on the counter or after scanning the small QR on the pass.
+```
+
+- Usher phones: open `kaunter.html`, enter the admin key once.
+- The Entry Pass has a live ticking clock and a moving band, so a screenshot is easy to spot.
+- Reminder links (`guest.html?id=…`) already identify the guest — no typing on phone or laptop.
+
 ### On the day
 - **Check-in tab → Mode**: *Auto* opens self check-in only on 5 June 2027. Use *Open now* to test, then set back to *Auto*.
 - Print `print.html` (Save as PDF for the printer): entrance poster at the door, table cards on each table.

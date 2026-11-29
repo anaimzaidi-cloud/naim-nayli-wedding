@@ -24,10 +24,10 @@ const PHOTO_MAX_BYTES = { image: 15 * 1024 * 1024, video: 150 * 1024 * 1024 };
 const ALBUM_FOLDER_NAME = 'Naim & Nayli — Wedding Album';
 
 const RSVP_HEADERS = ['id', 'timestamp', 'name', 'phone', 'attending', 'pax', 'side', 'relation', 'slot', 'group', 'message',
-  'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn', 'reconfirm', 'reconfirmTime', 'reminderSent', 'reminderStatus'];
+  'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn', 'reconfirm', 'reconfirmTime', 'reminderSent', 'reminderStatus', 'goodies'];
 const GROUP_HEADERS = ['code', 'name', 'side', 'slot', 'note', 'created'];
 const CONFIG_HEADERS = ['key', 'value'];
-const PHOTO_HEADERS = ['id', 'timestamp', 'deviceId', 'name', 'phone', 'caption', 'table', 'type', 'mime', 'size', 'status', 'fileId', 'session', 'uploaded'];
+const PHOTO_HEADERS = ['id', 'timestamp', 'deviceId', 'name', 'phone', 'caption', 'table', 'type', 'mime', 'size', 'status', 'fileId', 'session', 'uploaded', 'guestId'];
 
 /** Run once (and again after updating this file) to create sheets, album folder and authorise permissions. */
 function setup() {
@@ -97,6 +97,8 @@ function doPost(e) {
       case 'deleteRsvp': return json_(deleteRow_('RSVP', RSVP_HEADERS, 'id', b.id));
       case 'setCapacity': return json_(setCapacity_(b));
       case 'checkin': return json_(checkin_(b));
+      case 'goodies': return json_(goodies_(b));
+      case 'adminWalkin': return json_(adminWalkin_(b));
       case 'setCheckinMode': return json_(setCheckinMode_(b));
       case 'photosAdmin': return json_(photosAdmin_());
       case 'setPhotoStatus': return json_(setPhotoStatus_(b));
@@ -159,7 +161,8 @@ function rsvp_(d) {
 function guestInfo_(r) {
   return {
     id: String(r.id), name: r.name, attending: r.attending, pax: Number(r.pax) || 0, slot: r.slot, slotLabel: SLOT_LABELS[r.slot] || '',
-    side: r.side, checkedIn: truthy_(r.checkedIn), arrivedPax: Number(r.arrivedPax) || 0, reconfirm: r.reconfirm || '', walkIn: truthy_(r.walkIn)
+    side: r.side, checkedIn: truthy_(r.checkedIn), checkInTime: r.checkInTime || '', arrivedPax: Number(r.arrivedPax) || 0,
+    reconfirm: r.reconfirm || '', walkIn: truthy_(r.walkIn), goodies: !!r.goodies
   };
 }
 
@@ -220,6 +223,38 @@ function walkin_(b) {
     };
     writeObj_('RSVP', RSVP_HEADERS, row);
     return { ok: true, guest: guestInfo_(row) };
+  });
+}
+
+/** Usher counter: register + check in a guest on the spot (works any time, phone optional). */
+function adminWalkin_(b) {
+  const name = clean_(b.name, 100), phone = normPhone_(b.phone);
+  if (!name || (phone && phone.length < 9)) return { ok: false, error: 'INVALID' };
+  return withLock_(function () {
+    const existing = phone ? findByPhone_(read_('RSVP', RSVP_HEADERS), phone) : null;
+    if (existing) {
+      const f = markArrived_(existing, b.pax);
+      setFields_('RSVP', RSVP_HEADERS, existing._row, f);
+      return { ok: true, existing: true, guest: guestInfo_(Object.assign(existing, f)) };
+    }
+    const pax = clampPax_(b.pax);
+    const row = {
+      id: newId_('w'), timestamp: now_(), name: name, phone: phone, attending: 'yes', pax: pax,
+      side: b.side === 'bride' ? 'bride' : 'groom', relation: clean_(b.relation, 40), slot: '', group: '', message: '',
+      checkedIn: true, checkInTime: now_(), arrivedPax: pax, walkIn: true
+    };
+    writeObj_('RSVP', RSVP_HEADERS, row);
+    return { ok: true, guest: guestInfo_(row) };
+  });
+}
+
+function goodies_(b) {
+  return withLock_(function () {
+    const r = findById_(read_('RSVP', RSVP_HEADERS), b.id);
+    if (!r) return { ok: false, error: 'NOT_FOUND' };
+    const f = { goodies: b.value ? now_() : '' };
+    setFields_('RSVP', RSVP_HEADERS, r._row, f);
+    return { ok: true, guest: guestInfo_(Object.assign(r, f)) };
   });
 }
 
@@ -328,13 +363,16 @@ function photoInit_(b) {
   const mime = String(b.mime || '');
   const size = parseInt(b.size, 10) || 0;
   const deviceId = String(b.deviceId || '');
-  const name = clean_(b.name, 60);
-  if (!/^[\w-]{8,64}$/.test(deviceId) || !name || mime.indexOf(type + '/') !== 0 || size <= 0) return { ok: false, error: 'INVALID' };
+  if (!/^[\w-]{8,64}$/.test(deviceId) || mime.indexOf(type + '/') !== 0 || size <= 0) return { ok: false, error: 'INVALID' };
   if (size > PHOTO_MAX_BYTES[type]) return { ok: false, error: 'TOO_LARGE' };
-  const phone = normPhone_(b.phone);
+  // Shared album is only for guests who have checked in at the venue
+  const guest = findById_(read_('RSVP', RSVP_HEADERS), b.guestId);
+  if (!guest || !truthy_(guest.checkedIn)) return { ok: false, error: 'NOT_CHECKED_IN' };
+  const name = clean_(b.name, 60) || clean_(guest.name, 60);
+  const phone = normPhone_(guest.phone);
 
   return withLock_(function () {
-    const counts = photoCounts_(read_('Photos', PHOTO_HEADERS), deviceId, phone);
+    const counts = photoCounts_(read_('Photos', PHOTO_HEADERS), deviceId, phone, String(guest.id));
     if (counts[type] >= PHOTO_LIMITS[type]) return { ok: false, error: 'LIMIT_REACHED', remaining: remaining_(counts) };
 
     const id = newId_('p');
@@ -353,7 +391,7 @@ function photoInit_(b) {
 
     writeObj_('Photos', PHOTO_HEADERS, {
       id: id, timestamp: now_(), deviceId: deviceId, name: name, phone: phone, caption: clean_(b.caption, 300),
-      table: clean_(b.table, 10), type: type, mime: mime, size: size, status: 'uploading', fileId: '', session: session, uploaded: ''
+      table: clean_(b.table, 10), type: type, mime: mime, size: size, status: 'uploading', fileId: '', session: session, uploaded: '', guestId: String(guest.id)
     });
     counts[type]++;
     return { ok: true, uploadId: id, remaining: remaining_(counts) };
@@ -389,11 +427,11 @@ function photoChunk_(b) {
   return { ok: false, error: 'UPLOAD_FAILED', code: code };
 }
 
-function photoCounts_(photos, deviceId, phone) {
+function photoCounts_(photos, deviceId, phone, guestId) {
   const counts = { image: 0, video: 0 };
   const stale = Date.now() - 2 * 3600e3;
   photos.forEach(function (p) {
-    const mine = p.deviceId === deviceId || (phone && normPhone_(p.phone) === phone);
+    const mine = p.deviceId === deviceId || (guestId && String(p.guestId) === guestId) || (phone && normPhone_(p.phone) === phone);
     if (!mine || p.status === 'failed') return;
     if (p.status === 'uploading' && new Date(p.timestamp).getTime() < stale) return;
     if (counts[p.type] !== undefined) counts[p.type]++;

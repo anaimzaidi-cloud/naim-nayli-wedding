@@ -200,7 +200,7 @@
   ['#fSearch', '#fAttending', '#fSide', '#fSlot', '#fGroup', '#fChecked'].forEach((s) => $(s).addEventListener('input', renderGuests));
 
   $('#exportBtn').onclick = () => {
-    const cols = ['timestamp', 'name', 'phone', 'attending', 'pax', 'side', 'relation', 'group', 'slot', 'message', 'reconfirm', 'reminderSent', 'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn'];
+    const cols = ['timestamp', 'name', 'phone', 'attending', 'pax', 'side', 'relation', 'group', 'slot', 'message', 'reconfirm', 'reminderSent', 'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn', 'goodies'];
     const rows = filteredGuests().map((r) => cols.map((c) => c === 'slot' ? slotLabel(r.slot) : c === 'group' ? groupName(r.group) : c === 'relation' ? relLabel(r.relation) : r[c]));
     const csv = [cols, ...rows].map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');
@@ -310,7 +310,7 @@
       .sort((a, b) => Number(isChecked(a)) - Number(isChecked(b)) || a.name.localeCompare(b.name));
     const exp = sum(yes, (r) => r.pax), arrived = sum(yes, arrivedPax);
     const pendingPax = sum(yes.filter((r) => !isChecked(r)), (r) => r.pax);
-    $('#checkinSummary').innerHTML = `<div>Expected <b>${exp}</b> pax</div><div>Arrived <b>${arrived}</b> pax</div><div>Not yet arrived <b>${pendingPax}</b> pax</div><div>Households <b>${yes.filter(isChecked).length}/${yes.length}</b></div><div>Walk-ins <b>${yes.filter(isWalkIn).length}</b></div>`;
+    $('#checkinSummary').innerHTML = `<div>Expected <b>${exp}</b> pax</div><div>Arrived <b>${arrived}</b> pax</div><div>Not yet arrived <b>${pendingPax}</b> pax</div><div>Households <b>${yes.filter(isChecked).length}/${yes.length}</b></div><div>Walk-ins <b>${yes.filter(isWalkIn).length}</b></div><div>Gifts given <b>${data.rsvps.filter((r) => r.goodies).length}</b></div>`;
     $('#checkinList').innerHTML = list.map((r) => {
       const done = isChecked(r);
       return `<div class="guest-card ${done ? 'done' : ''}">

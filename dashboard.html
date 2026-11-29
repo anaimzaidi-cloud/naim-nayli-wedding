@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=20261129">
 </head>
 <body>
   <!-- Login -->
@@ -148,10 +148,11 @@
                 <option value="closed">Closed</option>
               </select>
             </label>
+            <a class="btn primary" href="kaunter.html" target="_blank">Usher counter (phone)</a>
             <a class="btn" href="print.html" target="_blank">Print QR posters &amp; table cards</a>
             <a class="btn" href="guest.html?checkin=1" target="_blank">Open entrance check-in page</a>
           </div>
-          <p class="muted small">Guests scan the entrance poster → tap “Saya sudah sampai”. Ushers: sign in to this dashboard on your phone, then scan a guest's personal QR with the phone camera to check them in. Walk-ins (no RSVP) are added automatically.</p>
+          <p class="muted small">Hallway banner → guest taps “Saya sudah sampai” → gets a live Entry Pass → shows it at the hall door. Guests without a phone / without RSVP → usher counter (search or + new guest, then send the pass via WhatsApp). The shared photo album only opens for checked-in guests.</p>
         </div>
         <div class="panel">
           <div class="filters">
@@ -227,8 +228,8 @@
 
   <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose">&times;</button><div id="lbBody"></div></div>
 
-  <script src="config.js"></script>
-  <script src="api.js"></script>
-  <script src="dashboard.js"></script>
+  <script src="config.js?v=20261129"></script>
+  <script src="api.js?v=20261129"></script>
+  <script src="dashboard.js?v=20261129"></script>
 </body>
 </html>

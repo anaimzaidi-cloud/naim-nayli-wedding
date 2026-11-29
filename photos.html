@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="glass.css">
-  <link rel="stylesheet" href="pages.css">
-  <script src="config.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261129">
+  <link rel="stylesheet" href="glass.css?v=20261129">
+  <link rel="stylesheet" href="pages.css?v=20261129">
+  <script src="config.js?v=20261129"></script>
   <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
 </head>
 <body class="page">
@@ -37,7 +37,13 @@
       <h2 class="section-title" data-i18n="title">Kongsi Momen Indah</h2>
       <p class="muted" data-i18n="intro">Rakamkan detik indah majlis kami dan titipkan ucapan anda. Gambar akan dipaparkan selepas disemak.</p>
 
-      <form id="shareForm" novalidate>
+      <p class="muted" id="checking" data-i18n="checking">Memuatkan…</p>
+      <div id="gate" class="gate" hidden>
+        <div class="notice" data-i18n="gate_text">Album perkongsian dibuka untuk tetamu yang telah mendaftar kehadiran di majlis.</div>
+        <a class="btn btn-primary btn-block btn-big" id="gateBtn" href="guest.html?checkin=1" data-i18n="gate_btn">Daftar Kehadiran</a>
+      </div>
+
+      <form id="shareForm" novalidate hidden>
         <label class="field"><span data-i18n="name">Nama</span><input name="name" maxlength="60" autocomplete="name" required></label>
         <label class="field"><span data-i18n="caption">Ucapan / Kapsyen (pilihan)</span><textarea name="caption" rows="2" maxlength="300"></textarea></label>
 
@@ -81,8 +87,8 @@
 
   <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose" aria-label="Close">&times;</button><div id="lbBody"></div><p id="lbCaption"></p></div>
 
-  <script src="common.js"></script>
-  <script src="api.js"></script>
-  <script src="photos.js"></script>
+  <script src="common.js?v=20261129"></script>
+  <script src="api.js?v=20261129"></script>
+  <script src="photos.js?v=20261129"></script>
 </body>
 </html>

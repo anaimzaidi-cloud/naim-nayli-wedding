@@ -37,7 +37,8 @@
   const slotLabel = (id) => ((C.slots.find((s) => s.id === id) || {}).label || {}).ms || '';
   const guestInfo = (r) => ({
     id: r.id, name: r.name, attending: r.attending, pax: Number(r.pax) || 0, slot: r.slot, slotLabel: slotLabel(r.slot),
-    side: r.side, checkedIn: !!r.checkedIn, arrivedPax: Number(r.arrivedPax) || 0, reconfirm: r.reconfirm || '', walkIn: !!r.walkIn
+    side: r.side, checkedIn: !!r.checkedIn, checkInTime: r.checkInTime || '', arrivedPax: Number(r.arrivedPax) || 0,
+    reconfirm: r.reconfirm || '', walkIn: !!r.walkIn, goodies: !!r.goodies
   });
   const checkinOpen = (d) => {
     const m = d.config.checkin_mode || 'auto';
@@ -115,8 +116,12 @@
       return { ok: true, guest: guestInfo(r) };
     },
     photoInit(b) {
-      const d = db(), type = b.type === 'video' ? 'video' : 'image', phone = normPhone(b.phone);
-      if (!clean(b.name, 60) || !String(b.mime || '').startsWith(type + '/')) return { ok: false, error: 'INVALID' };
+      const d = db(), type = b.type === 'video' ? 'video' : 'image';
+      if (!String(b.mime || '').startsWith(type + '/')) return { ok: false, error: 'INVALID' };
+      const g = d.rsvps.find((x) => x.id === b.guestId);
+      if (!g || !g.checkedIn) return { ok: false, error: 'NOT_CHECKED_IN' };
+      const phone = normPhone(g.phone);
+      b.name = clean(b.name, 60) || g.name;
       const c = photoCounts(d, b.deviceId, phone);
       if (c[type] >= PHOTO_LIMITS[type]) return { ok: false, error: 'LIMIT_REACHED', remaining: remaining(c) };
       const id = rid('p');
@@ -178,6 +183,21 @@
         return { ok: true, guest: guestInfo(r) };
       }
       case 'setCheckinMode': d.config.checkin_mode = b.mode; save(d); return { ok: true, checkinOpen: checkinOpen(d) };
+      case 'goodies': {
+        const r = d.rsvps.find((x) => x.id === b.id);
+        if (!r) return { ok: false, error: 'NOT_FOUND' };
+        r.goodies = b.value ? nowIso() : ''; save(d);
+        return { ok: true, guest: guestInfo(r) };
+      }
+      case 'adminWalkin': {
+        const name = clean(b.name, 100), phone = normPhone(b.phone);
+        if (!name || (phone && phone.length < 9)) return { ok: false, error: 'INVALID' };
+        let r = phone ? byPhone(d, phone) : null;
+        const existing = !!r;
+        if (!r) { r = { id: rid('w'), timestamp: nowIso(), name, phone, attending: 'yes', pax: clampPax(b.pax), side: b.side === 'bride' ? 'bride' : 'groom', relation: '', slot: '', group: '', message: '', walkIn: true }; d.rsvps.push(r); }
+        markArrived(r, b.pax); save(d);
+        return { ok: true, existing, guest: guestInfo(r) };
+      }
       case 'photosAdmin': return { ok: true, photos: d.photos, albumUrl: '' };
       case 'setPhotoStatus': {
         const ids = [].concat(b.ids || b.id || []);

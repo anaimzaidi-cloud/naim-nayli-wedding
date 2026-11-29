@@ -9,4 +9,5 @@
 - Wedding-day pages: `guest.html` (check-in / reconfirm / usher), `photos.html` (uploads → Drive via chunked resumable upload through Apps Script), `slideshow.html`, `print.html`. Shared helpers in `common.js`; QR lib vendored at `assets/vendor/qrcode.js`.
 - Backend tests: load `apps-script/Code.gs` in a headless-Chrome page with mocked SpreadsheetApp/DriveApp/UrlFetchApp etc. (`new Function(...mocks, code)`), then call doGet/doPost.
 - `Code.gs` constants `SLOT_LABELS`, `EVENT_DATE`, `COUPLE` must match `config.js`. Sheet columns are migrated automatically by `sheet_()`.
+- Cache busting: all local css/js links in *.html carry `?v=YYYYMMDD`. Bump it on every release (PowerShell regex replace over *.html) so phones don't run stale files.
 - `APPS_SCRIPT_URL` empty = demo mode (localStorage backend in `api.js`, which mirrors Code.gs logic — keep both in sync).

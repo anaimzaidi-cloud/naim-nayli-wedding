@@ -63,9 +63,9 @@
   </div>
   <div id="sheets"></div>
 
-  <script src="config.js"></script>
-  <script src="assets/vendor/qrcode.js"></script>
-  <script src="common.js"></script>
+  <script src="config.js?v=20261129"></script>
+  <script src="assets/vendor/qrcode.js?v=20261129"></script>
+  <script src="common.js?v=20261129"></script>
   <script>
     (function () {
       const C = window.WEDDING, { esc } = Common;
@@ -77,11 +77,12 @@
         <div class="sheet"><div class="card poster">
           <p class="eyebrow">WALIMATUL URUS</p>
           <div class="names">${names}</div>
-          <h2>SELAMAT DATANG</h2>
+          <h2>DAFTAR KEHADIRAN</h2>
           <div class="qr">${Common.qrSvg(base + 'guest.html?checkin=1', 8)}</div>
           <p class="cta">IMBAS UNTUK DAFTAR KEHADIRAN</p>
           <p class="cta-en">Scan to check in — no app, no queue</p>
-          <div class="steps">1. Buka kamera telefon &nbsp;·&nbsp; 2. Imbas QR &nbsp;·&nbsp; 3. Tekan “Saya sudah sampai”</div>
+          <div class="steps">1. Imbas QR &nbsp;·&nbsp; 2. Tekan “Saya sudah sampai” &nbsp;·&nbsp; 3. Tunjuk <b>Pas Masuk</b> di pintu dewan</div>
+          <p class="cta-en">Tiada telefon? Sila ke kaunter pendaftaran.</p>
           <p class="hash">${esc(C.hashtag)}</p>
         </div></div>`;
 

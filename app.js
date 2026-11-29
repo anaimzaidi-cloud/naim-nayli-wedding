@@ -188,7 +188,8 @@
 
   function remainingFor(id) {
     const info = state.slots[id] || { used: 0, capacity: C.defaultCapacity };
-    const mineBack = state.mine && state.mine.attending === 'yes' && state.mine.slot === id ? Number(state.mine.pax) || 0 : 0;
+    // Only give back the guest's own seats once the server has confirmed their RSVP still exists
+    const mineBack = state.mineVerified && state.mine && state.mine.attending === 'yes' && state.mine.slot === id ? Number(state.mine.pax) || 0 : 0;
     return { remaining: info.capacity - info.used + mineBack, used: info.used - mineBack, capacity: info.capacity };
   }
 
@@ -347,6 +348,7 @@
         return showError(res.error === 'SLOT_FULL' ? t('err_full') : t('err_generic'));
       }
       state.mine = { ...data, id: res.id };
+      state.mineVerified = true;
       localStorage.setItem(MY_KEY, JSON.stringify(state.mine));
       showDone(true);
       loadPublic();
@@ -378,9 +380,31 @@
     } catch (err) { console.error(err); }
   }
 
+  // The RSVP remembered on this device may have been edited or deleted from the dashboard: re-check it
+  async function verifyMine() {
+    if (!state.mine) return;
+    try {
+      const res = state.mine.id ? await API.call('guest', { id: state.mine.id }) : { ok: false, error: 'NOT_FOUND' };
+      if (res.ok) {
+        const g = res.guest;
+        Object.assign(state.mine, { name: g.name, attending: g.attending, slot: g.slot, pax: g.pax || state.mine.pax });
+        localStorage.setItem(MY_KEY, JSON.stringify(state.mine));
+        state.mineVerified = true;
+        if (!$('#rsvpDone').hidden) renderDone();
+      } else if (res.error === 'NOT_FOUND') {
+        state.mine = null;
+        localStorage.removeItem(MY_KEY);
+        form.reset(); F.side.value = state.host; paxInput.value = 1;
+        setAttendingUI(); showDone(false);
+      }
+      renderSlots();
+    } catch (err) { console.error(err); }
+  }
+
   applyLang();
   setAttendingUI();
   F.side.value = state.host;
   if (state.mine) { fillForm(state.mine); showDone(true); }
   loadPublic();
+  verifyMine();
 })();

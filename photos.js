@@ -17,7 +17,8 @@
       need_name: 'Sila isi nama anda dahulu.', too_long: 'Video melebihi 60 saat. Sila rakam video yang lebih pendek.',
       too_big: 'Fail terlalu besar.', limit: 'Anda telah mencapai had perkongsian. Terima kasih!', uploading: 'Memuat naik… {p}%',
       done: 'Terima kasih! Momen anda telah dihantar dan akan dipaparkan selepas disemak.', err: 'Gagal memuat naik. Sila cuba lagi (pastikan internet stabil).',
-      bad_type: 'Sila pilih gambar atau video.'
+      bad_type: 'Sila pilih gambar atau video.', checking: 'Memuatkan…',
+      gate_text: 'Album perkongsian dibuka untuk tetamu yang telah mendaftar kehadiran di majlis.', gate_btn: 'Daftar Kehadiran'
     },
     en: {
       walimah: 'Wedding Reception', title: 'Share Beautiful Moments', table: 'Table {n}',
@@ -28,7 +29,8 @@
       need_name: 'Please enter your name first.', too_long: 'Video is longer than 60 seconds. Please record a shorter one.',
       too_big: 'File is too large.', limit: "You've reached the sharing limit. Thank you!", uploading: 'Uploading… {p}%',
       done: 'Thank you! Your moment has been sent and will appear after review.', err: 'Upload failed. Please try again (check your connection).',
-      bad_type: 'Please choose a photo or video.'
+      bad_type: 'Please choose a photo or video.', checking: 'Loading…',
+      gate_text: 'The shared album opens for guests who have checked in at the venue.', gate_btn: 'Check In'
     }
   }, () => { renderQuota(); if (table) $('#tableLine').textContent = '05 · 06 · 2027 · ' + t('table', { n: table }); });
 
@@ -39,6 +41,29 @@
   const form = $('#shareForm'), F = form.elements;
   const mine = Common.myRsvp() || {};
   F.name.value = localStorage.getItem('wedding_photo_name') || mine.name || '';
+  $('#gateBtn').href = 'guest.html?checkin=1' + (table ? '&t=' + encodeURIComponent(table) : '');
+  let guest = null;
+
+  // Only checked-in guests can upload; others get one button to check in (which brings them back here)
+  function setAccess(ok) {
+    $('#checking').hidden = true;
+    $('#gate').hidden = ok;
+    form.hidden = !ok;
+  }
+  async function checkAccess() {
+    try {
+      if (mine.id) {
+        const res = await API.call('guest', { id: mine.id });
+        if (res.ok && res.guest.checkedIn) {
+          guest = res.guest;
+          if (!F.name.value) F.name.value = guest.name;
+          return setAccess(true);
+        }
+      }
+    } catch (e) { console.error(e); }
+    setAccess(false);
+  }
+  checkAccess();
   let quota = Object.assign({ image: 5, video: 1 }, JSON.parse(localStorage.getItem(QUOTA_KEY) || '{}'));
   let selected = null; // { blob, kind, filename }
 
@@ -136,7 +161,7 @@
     for (let i = 0; ; i++) {
       try {
         const res = await fn();
-        if (res.ok || i >= tries - 1 || ['LIMIT_REACHED', 'INVALID', 'TOO_LARGE', 'NOT_FOUND'].includes(res.error)) return res;
+        if (res.ok || i >= tries - 1 || ['LIMIT_REACHED', 'INVALID', 'TOO_LARGE', 'NOT_FOUND', 'NOT_CHECKED_IN'].includes(res.error)) return res;
       } catch (e) { if (i >= tries - 1) throw e; }
       await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
     }
@@ -145,7 +170,7 @@
   async function upload({ blob, kind, filename }, onProgress) {
     const deviceId = Common.deviceId();
     const init = await retry(() => API.call('photoInit', {
-      deviceId, name: F.name.value.trim(), caption: F.caption.value.trim(), table, phone: mine.phone || '',
+      deviceId, guestId: guest && guest.id, name: F.name.value.trim(), caption: F.caption.value.trim(), table,
       type: kind, mime: blob.type, size: blob.size, filename
     }));
     if (!init.ok) throw init;
@@ -181,6 +206,7 @@
     } catch (err) {
       console.error(err);
       if (err && err.remaining) setQuota(err.remaining);
+      if (err && err.error === 'NOT_CHECKED_IN') { reset(); return setAccess(false); }
       showErr(err && err.error === 'LIMIT_REACHED' ? t('limit') : err && err.error === 'TOO_LARGE' ? t('too_big') : t('err'));
     } finally {
       btn.disabled = false; $('#cancelBtn').disabled = false; btn.textContent = t('send');
