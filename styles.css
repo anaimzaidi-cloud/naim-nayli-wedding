@@ -221,6 +221,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--j
 .slot.full .slot-left { color: var(--rose); }
 .form-error { color: var(--rose); background: #fde8ee; border-radius: 8px; padding: 8px 12px; }
 .rsvp-done { padding: 10px 0; }
+.my-qr { margin: 16px auto 4px; max-width: 280px; }
+.my-qr-title { font-family: var(--display); color: var(--maroon); letter-spacing: .08em; }
+.qr-box { width: 200px; height: 200px; margin: 8px auto; padding: 10px; background: #fff; border-radius: 16px; border: 2px solid var(--gold); box-shadow: 0 8px 20px -10px rgba(0,0,0,.3); }
+.qr-box svg { width: 100%; height: 100%; display: block; }
 .done-icon { font-size: 2.6rem; color: var(--rose); }
 .rsvp-done h3 { font-family: var(--display); color: var(--maroon); }
 .done-slot { font-family: var(--display); font-size: 1.15rem; color: var(--jade); background: var(--cream); border: 1px solid var(--gold); border-radius: 12px; padding: 10px; }

@@ -33,6 +33,8 @@
         <button data-tab="guests">Guests</button>
         <button data-tab="groups">Groups &amp; Links</button>
         <button data-tab="checkin">Check-in</button>
+        <button data-tab="reminders">Reminders</button>
+        <button data-tab="photos">Photos <span class="badge" id="photoBadge" hidden></span></button>
       </nav>
       <div class="actions">
         <a class="btn ghost" href="index.html" target="_blank">View invitation</a>
@@ -134,6 +136,24 @@
       <!-- CHECK-IN -->
       <section data-panel="checkin" hidden>
         <div class="panel">
+          <div class="panel-head">
+            <h2>Guest self check-in</h2>
+            <span class="muted small" id="checkinState"></span>
+          </div>
+          <div class="inline-form">
+            <label>Mode
+              <select id="checkinMode">
+                <option value="auto">Auto — open on wedding day only</option>
+                <option value="open">Open now (testing / early)</option>
+                <option value="closed">Closed</option>
+              </select>
+            </label>
+            <a class="btn" href="print.html" target="_blank">Print QR posters &amp; table cards</a>
+            <a class="btn" href="guest.html?checkin=1" target="_blank">Open entrance check-in page</a>
+          </div>
+          <p class="muted small">Guests scan the entrance poster → tap “Saya sudah sampai”. Ushers: sign in to this dashboard on your phone, then scan a guest's personal QR with the phone camera to check them in. Walk-ins (no RSVP) are added automatically.</p>
+        </div>
+        <div class="panel">
           <div class="filters">
             <input id="cSearch" class="big" placeholder="Search guest name or phone…">
             <select id="cSlot"></select>
@@ -142,10 +162,70 @@
           <div class="checkin-list" id="checkinList"></div>
         </div>
       </section>
+
+      <!-- REMINDERS -->
+      <section data-panel="reminders" hidden>
+        <div class="kpis" id="reminderKpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Automatic WhatsApp reminders (Twilio)</h2><span class="muted small" id="twilioState"></span></div>
+          <p class="muted small" id="reminderInfo"></p>
+          <div class="inline-form">
+            <button class="btn primary" id="sendRemindersBtn">Send reminders now</button>
+            <input id="testPhone" placeholder="Your phone e.g. 0123456789" style="width:200px">
+            <button class="btn" id="testReminderBtn">Send test message</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Reconfirmation status</h2>
+            <span class="muted small">Manual fallback: the WhatsApp button opens your own WhatsApp with the reminder + personal 1-tap link.</span>
+          </div>
+          <div class="filters">
+            <input id="rSearch" placeholder="Search name / phone">
+            <select id="rFilter">
+              <option value="">All attending</option>
+              <option value="pending">Not yet reconfirmed</option>
+              <option value="yes">Reconfirmed coming</option>
+              <option value="no">Cancelled</option>
+              <option value="error">Reminder failed</option>
+            </select>
+            <select id="rSide"><option value="">Both sides</option><option value="groom">Groom</option><option value="bride">Bride</option></select>
+          </div>
+          <div class="table-wrap"><table id="reminderTable"></table></div>
+        </div>
+      </section>
+
+      <!-- PHOTOS -->
+      <section data-panel="photos" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Guest photos &amp; videos</h2>
+            <div class="link-cell">
+              <a class="btn sm" id="albumLink" target="_blank" rel="noopener" hidden>Open Drive album</a>
+              <a class="btn sm" href="photos.html" target="_blank">Guest upload page</a>
+              <a class="btn sm" href="slideshow.html" target="_blank">Hall slideshow</a>
+            </div>
+          </div>
+          <div class="filters">
+            <select id="pFilter">
+              <option value="pending">Waiting for approval</option>
+              <option value="approved">Approved (public)</option>
+              <option value="hidden">Hidden</option>
+              <option value="">All</option>
+            </select>
+            <button class="btn primary" id="approveAllBtn">Approve all shown</button>
+            <button class="btn" id="photosRefresh">Refresh</button>
+          </div>
+          <p class="muted small" id="photoSummary"></p>
+          <div class="photo-grid" id="photoGrid"></div>
+        </div>
+      </section>
     </main>
   </div>
 
   <div id="toast" class="toast" hidden></div>
+
+  <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose">&times;</button><div id="lbBody"></div></div>
 
   <script src="config.js"></script>
   <script src="api.js"></script>

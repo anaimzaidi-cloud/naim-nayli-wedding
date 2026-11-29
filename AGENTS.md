@@ -5,4 +5,8 @@
 - Event details live in `config.js`. Backend is Google Apps Script (`apps-script/Code.gs`); `SLOT_IDS` there must match `slots` in `config.js`.
 - Themes: `styles.css` = classic (keep untouched); `glass.css` overrides scoped under `html.theme-glass`. Class set in `<head>` from `?theme=` or `WEDDING.theme`.
 - Host mode: `?host=groom|bride` or group side decides wording/name order/contacts (`state.host` in app.js). Dashboard links add `host=`.
+- Add `?demo` to any page URL to force the localStorage demo backend (safe local testing without touching the live Google Sheet).
+- Wedding-day pages: `guest.html` (check-in / reconfirm / usher), `photos.html` (uploads → Drive via chunked resumable upload through Apps Script), `slideshow.html`, `print.html`. Shared helpers in `common.js`; QR lib vendored at `assets/vendor/qrcode.js`.
+- Backend tests: load `apps-script/Code.gs` in a headless-Chrome page with mocked SpreadsheetApp/DriveApp/UrlFetchApp etc. (`new Function(...mocks, code)`), then call doGet/doPost.
+- `Code.gs` constants `SLOT_LABELS`, `EVENT_DATE`, `COUPLE` must match `config.js`. Sheet columns are migrated automatically by `sheet_()`.
 - `APPS_SCRIPT_URL` empty = demo mode (localStorage backend in `api.js`, which mirrors Code.gs logic — keep both in sync).

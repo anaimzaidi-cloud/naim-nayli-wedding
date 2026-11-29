@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cetak QR · Naim &amp; Nayli</title>
+  <link rel="icon" href="assets/tile.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --jade: #1F7A6F; --jade-dark: #145a52; --gold: #C9A24B; --gold-light: #E8D49A; --pink: #E7849F; --rose: #C9466F; --maroon: #7A1F3D; --cream: #FBF4E6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9e4da; font-family: 'Cormorant Garamond', serif; color: #3B1F2B; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 18px; background: var(--jade); color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; }
+    .controls input[type=number] { width: 70px; padding: 6px; border-radius: 6px; border: 0; }
+    .controls button { padding: 8px 16px; border-radius: 8px; border: 0; background: var(--gold); color: #fff; font-weight: 600; cursor: pointer; }
+    .controls .note { opacity: .85; font-size: 12px; }
+    .sheet { width: 210mm; height: 297mm; margin: 12px auto; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.15); overflow: hidden; page-break-after: always; break-after: page; }
+    .grid4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+    .card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10mm; background: var(--cream); }
+    .card::before { content: ""; position: absolute; inset: 4mm; border: 2px solid var(--gold); border-radius: 6mm; pointer-events: none; }
+    .card::after { content: ""; position: absolute; inset: 0; border: 4mm solid transparent; border-image: url(assets/tile.svg) 30 round; pointer-events: none; }
+    .grid4 .card { border: .2mm dashed #ccc; }
+    .eyebrow { font-family: 'Cinzel', serif; letter-spacing: .3em; font-size: 9pt; color: var(--jade); margin: 0; }
+    .names { font-family: 'Great Vibes', cursive; font-size: 30pt; color: var(--maroon); margin: 1mm 0; line-height: 1.1; }
+    .names em { color: var(--gold); font-style: normal; font-size: .7em; }
+    .table-no { font-family: 'Cinzel', serif; font-weight: 700; font-size: 22pt; color: var(--jade-dark); letter-spacing: .1em; margin: 1mm 0 3mm; }
+    .qr { width: 48mm; height: 48mm; padding: 2.5mm; background: #fff; border: 1.2mm solid var(--gold); border-radius: 4mm; }
+    .qr svg { width: 100%; height: 100%; display: block; }
+    .cta { font-family: 'Cinzel', serif; font-size: 10pt; color: var(--maroon); letter-spacing: .06em; margin: 3mm 0 0; }
+    .cta-en { font-style: italic; font-size: 10pt; margin: .5mm 0 0; color: #5a4640; }
+    .hash { font-size: 9pt; color: var(--rose); margin-top: 2mm; }
+
+    .poster { height: 100%; padding: 22mm; }
+    .poster::after { border-width: 9mm; }
+    .poster::before { inset: 10mm; border-width: 3px; border-radius: 10mm; }
+    .poster .names { font-size: 64pt; }
+    .poster .eyebrow { font-size: 14pt; }
+    .poster h2 { font-family: 'Cinzel', serif; color: var(--jade-dark); font-size: 30pt; letter-spacing: .08em; margin: 6mm 0 2mm; }
+    .poster .qr { width: 110mm; height: 110mm; padding: 5mm; border-width: 2mm; border-radius: 8mm; margin: 6mm 0; }
+    .poster .cta { font-size: 18pt; }
+    .poster .cta-en { font-size: 16pt; }
+    .poster .steps { font-size: 14pt; margin-top: 6mm; line-height: 1.6; }
+
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .controls { display: none; }
+      .sheet { margin: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <label><input type="checkbox" id="optPoster" checked> Poster pintu masuk (check-in)</label>
+    <label><input type="checkbox" id="optPhotoPoster" checked> Poster kongsi gambar</label>
+    <label>Kad meja: <input type="number" id="from" value="1" min="1"> hingga <input type="number" id="to" value="40" min="1"></label>
+    <button id="printBtn">Cetak / Simpan PDF</button>
+    <span class="note">Tip: pilih "Save as PDF" untuk hantar ke kedai cetak. Kertas A4, tanpa margin.</span>
+  </div>
+  <div id="sheets"></div>
+
+  <script src="config.js"></script>
+  <script src="assets/vendor/qrcode.js"></script>
+  <script src="common.js"></script>
+  <script>
+    (function () {
+      const C = window.WEDDING, { esc } = Common;
+      const base = Common.siteBase();
+      const names = `${esc(C.groom.short)} <em>&amp;</em> ${esc(C.bride.short)}`;
+      const $ = (id) => document.getElementById(id);
+
+      const poster = () => `
+        <div class="sheet"><div class="card poster">
+          <p class="eyebrow">WALIMATUL URUS</p>
+          <div class="names">${names}</div>
+          <h2>SELAMAT DATANG</h2>
+          <div class="qr">${Common.qrSvg(base + 'guest.html?checkin=1', 8)}</div>
+          <p class="cta">IMBAS UNTUK DAFTAR KEHADIRAN</p>
+          <p class="cta-en">Scan to check in — no app, no queue</p>
+          <div class="steps">1. Buka kamera telefon &nbsp;·&nbsp; 2. Imbas QR &nbsp;·&nbsp; 3. Tekan “Saya sudah sampai”</div>
+          <p class="hash">${esc(C.hashtag)}</p>
+        </div></div>`;
+
+      const photoPoster = () => `
+        <div class="sheet"><div class="card poster">
+          <p class="eyebrow">WALIMATUL URUS</p>
+          <div class="names">${names}</div>
+          <h2>KONGSI MOMEN INDAH</h2>
+          <div class="qr">${Common.qrSvg(base + 'photos.html', 8)}</div>
+          <p class="cta">IMBAS UNTUK KONGSI GAMBAR &amp; UCAPAN</p>
+          <p class="cta-en">Scan to share your photos &amp; wishes with us</p>
+          <p class="hash">${esc(C.hashtag)}</p>
+        </div></div>`;
+
+      const tableCard = (n) => `
+        <div class="card">
+          <p class="eyebrow">WALIMATUL URUS</p>
+          <div class="names">${names}</div>
+          <div class="table-no">MEJA ${n}</div>
+          <div class="qr">${Common.qrSvg(base + 'photos.html?t=' + n, 5)}</div>
+          <p class="cta">IMBAS · KONGSI GAMBAR &amp; UCAPAN</p>
+          <p class="cta-en">Scan to share photos &amp; wishes</p>
+          <p class="hash">${esc(C.hashtag)}</p>
+        </div>`;
+
+      function render() {
+        const from = Math.max(1, parseInt($('from').value, 10) || 1);
+        const to = Math.min(from + 199, Math.max(from, parseInt($('to').value, 10) || from));
+        let html = ($('optPoster').checked ? poster() : '') + ($('optPhotoPoster').checked ? photoPoster() : '');
+        const nums = [];
+        for (let n = from; n <= to; n++) nums.push(n);
+        for (let i = 0; i < nums.length; i += 4) {
+          html += `<div class="sheet grid4">${nums.slice(i, i + 4).map(tableCard).join('')}</div>`;
+        }
+        $('sheets').innerHTML = html;
+      }
+      ['optPoster', 'optPhotoPoster', 'from', 'to'].forEach((id) => $(id).addEventListener('input', render));
+      $('printBtn').onclick = () => window.print();
+      render();
+    })();
+  </script>
+</body>
+</html>

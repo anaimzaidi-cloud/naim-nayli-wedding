@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kongsi Momen · Naim &amp; Nayli</title>
+  <meta name="theme-color" content="#1F7A6F">
+  <link rel="icon" href="assets/tile.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="pages.css">
+  <script src="config.js"></script>
+  <script>document.documentElement.classList.add('theme-' + (new URLSearchParams(location.search).get('theme') || WEDDING.theme || 'classic'));</script>
+</head>
+<body class="page">
+  <div id="demoBanner" class="demo-banner" hidden>Demo</div>
+  <div class="lang-switch top-lang"><button data-lang="ms">BM</button><button data-lang="en">EN</button></div>
+
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <defs>
+      <g id="i-camera"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.6"/></g>
+      <g id="i-video"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3z"/></g>
+    </defs>
+  </svg>
+
+  <main class="page-main">
+    <header class="page-head">
+      <p class="eyebrow" data-i18n="walimah">Walimatul Urus</p>
+      <h1 class="script couple-short" id="coupleName">Naim <em>&amp;</em> Nayli</h1>
+      <p class="date-line" id="tableLine">05 · 06 · 2027</p>
+    </header>
+
+    <section class="card">
+      <h2 class="section-title" data-i18n="title">Kongsi Momen Indah</h2>
+      <p class="muted" data-i18n="intro">Rakamkan detik indah majlis kami dan titipkan ucapan anda. Gambar akan dipaparkan selepas disemak.</p>
+
+      <form id="shareForm" novalidate>
+        <label class="field"><span data-i18n="name">Nama</span><input name="name" maxlength="60" autocomplete="name" required></label>
+        <label class="field"><span data-i18n="caption">Ucapan / Kapsyen (pilihan)</span><textarea name="caption" rows="2" maxlength="300"></textarea></label>
+
+        <div id="pickers">
+          <div class="capture-row">
+            <label class="capture-btn" id="photoBtn">
+              <svg viewBox="0 0 24 24"><use href="#i-camera"/></svg>
+              <span data-i18n="take_photo">Ambil Gambar</span>
+              <small id="photoLeft"></small>
+              <input type="file" accept="image/*" capture="environment" data-kind="image">
+            </label>
+            <label class="capture-btn" id="videoBtn">
+              <svg viewBox="0 0 24 24"><use href="#i-video"/></svg>
+              <span data-i18n="take_video">Rakam Video</span>
+              <small id="videoLeft"></small>
+              <input type="file" accept="video/*" capture="environment" data-kind="video">
+            </label>
+          </div>
+          <label class="pick-link"><span data-i18n="from_gallery">atau pilih dari galeri</span><input type="file" accept="image/*,video/*"></label>
+        </div>
+
+        <div id="previewWrap" hidden>
+          <div class="preview" id="preview"></div>
+          <div class="progress" id="progress" hidden><i></i></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="submit" id="sendBtn" data-i18n="send">Hantar</button>
+            <button class="btn btn-outline" type="button" id="cancelBtn" data-i18n="cancel">Batal</button>
+          </div>
+        </div>
+        <p class="form-error" id="err" hidden></p>
+        <div class="notice" id="okMsg" hidden></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title" data-i18n="album">Album Majlis</h2>
+      <div class="gallery" id="gallery"></div>
+      <p class="muted" id="emptyGallery" hidden data-i18n="empty">Gambar yang diluluskan akan dipaparkan di sini.</p>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" hidden><button class="close" id="lbClose" aria-label="Close">&times;</button><div id="lbBody"></div><p id="lbCaption"></p></div>
+
+  <script src="common.js"></script>
+  <script src="api.js"></script>
+  <script src="photos.js"></script>
+</body>
+</html>

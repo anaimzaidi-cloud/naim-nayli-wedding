@@ -61,6 +61,47 @@ search a name and tap *Check in*. Arrival counts update on the Overview.
 **Other**: guests can re-submit with the same phone number to update their RSVP (no duplicates). Export the guest list
 as CSV from the Guests tab. All raw data is also visible in the Google Sheet.
 
+## 5. Wedding-day features (check-in, photos, reminders)
+
+| Page | Purpose |
+|---|---|
+| `guest.html?checkin=1` | Entrance self check-in (QR poster). Recognises the guest's phone, or they type their number; walk-ins fill name + pax |
+| `guest.html?id=…` | Personal link: 1-tap reconfirm (from reminder), personal QR. Ushers signed in to the dashboard on that phone get a **Check In** button |
+| `photos.html?t=12` | Table QR: take photo / record video (limit 5 photos + 1 video per phone, video ≤ 60 s), wishes, approved gallery |
+| `slideshow.html` | Hall TV/projector: approved photos + guest wishes, with a QR to share more |
+| `print.html` | Print/PDF the entrance poster, photo poster and table cards (4 per A4) |
+
+### Update the backend (needed once for these features)
+1. Apps Script → replace all code with the new `apps-script/Code.gs` → Save.
+2. Run **`setup`** again → authorise the new permissions (Google Drive for the photo album, external requests for
+   Drive/Twilio uploads, triggers). The log shows the **Photo album folder** link (in your Drive).
+3. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy** (same URL, nothing to change in `config.js`).
+4. Your existing RSVP sheet keeps all data; new columns are added automatically.
+
+### WhatsApp reminders (Twilio, paid)
+1. Create a Twilio account and add credit. In **Messaging → Senders → WhatsApp senders**, register a WhatsApp
+   sender number (requires a Meta Business account; approval can take a few days).
+2. In **Content Template Builder**, create a *Utility* template and submit it for WhatsApp approval, e.g.
+   `Assalamualaikum {{1}}, peringatan mesra Majlis Walimatul Urus Naim & Nayli pada Sabtu, 5 Jun 2027 di Dewan Kenangan (MPSPK), Sungai Petani. Slot anda: {{2}}. Mohon sahkan kehadiran (1 klik): {{3}}`
+   ({{1}} = name, {{2}} = slot, {{3}} = personal link). Copy its **Content SID** (`HX…`).
+3. Apps Script → **Project Settings → Script Properties** → add:
+   `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (e.g. `+60123456789`), `TWILIO_CONTENT_SID`.
+4. Open the dashboard once (it saves the site link the reminders use), then **Reminders → Send test message**.
+5. Run **`installReminderTrigger`** once in Apps Script → reminders go out automatically from **3 days before** the
+   wedding to attending guests who haven't reconfirmed. Or press **Send reminders now** on the dashboard.
+- Until Twilio is approved, use the **WhatsApp** button per guest on the Reminders tab (free, sends from your phone).
+- Testing with the Twilio sandbox: leave `TWILIO_CONTENT_SID` empty and use the sandbox number; recipients must
+  first join your sandbox.
+
+### On the day
+- **Check-in tab → Mode**: *Auto* opens self check-in only on 5 June 2027. Use *Open now* to test, then set back to *Auto*.
+- Print `print.html` (Save as PDF for the printer): entrance poster at the door, table cards on each table.
+- Ushers: sign in to the dashboard on your phone once; then scanning a guest's personal QR with the phone camera opens
+  their page with a **Check In** button. The dashboard **Check-in** tab also has search for guests without phones.
+- Photos arrive in the Drive album as **pending**; approve them in **Dashboard → Photos** to show them in the guest
+  gallery and the hall slideshow. Uploaded files are viewable by anyone who has the exact file link (needed for the
+  gallery), but only approved ones are listed.
+
 ## Themes
 
 - `glass` (default): liquid-glass panels over the Peranakan tiles — `glass.css`.

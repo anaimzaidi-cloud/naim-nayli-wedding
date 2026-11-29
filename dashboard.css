@@ -20,6 +20,7 @@ code { background: var(--pink-soft); padding: 1px 6px; border-radius: 4px; }
 .btn { font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--jade); background: #fff; color: var(--jade); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .btn:hover { background: #eef7f5; }
 .btn.primary { background: var(--jade); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primary:hover { background: var(--jade-dark); }
 .btn.ghost { border-color: rgba(255,255,255,.5); background: transparent; color: #fff; }
 .btn.ghost:hover { background: rgba(255,255,255,.12); }
@@ -113,5 +114,24 @@ table.guests td.msg { max-width: 260px; color: var(--muted); white-space: pre-wr
 .guest-card b { display: block; }
 .guest-card small { color: var(--muted); }
 .guest-card .pax { font-family: 'Cinzel', serif; font-size: 1.3rem; color: var(--jade-dark); margin-right: 6px; }
+
+.badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--rose); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+
+/* Photos moderation */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.photo-card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.photo-card.pending { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,162,75,.25); }
+.photo-card.hidden { opacity: .55; }
+.photo-thumb { position: relative; padding: 0; border: 0; aspect-ratio: 1; background: var(--cream); cursor: zoom-in; }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-thumb .play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2rem; color: #fff; background: rgba(0,0,0,.25); }
+.photo-meta { padding: 8px 10px 4px; font-size: 13px; }
+.photo-meta small { display: block; color: var(--muted); }
+.photo-meta p { margin: 4px 0 0; color: var(--muted); white-space: pre-wrap; }
+.photo-card .link-cell { padding: 6px 10px 10px; margin-top: auto; }
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(20,10,15,.9); display: grid; place-items: center; padding: 20px; }
+.lightbox img, .lightbox iframe { max-width: 92vw; max-height: 86vh; border: 0; border-radius: 10px; }
+.lightbox iframe { width: min(92vw, 720px); aspect-ratio: 9/16; }
+.lightbox .close { position: absolute; top: 14px; right: 16px; width: 42px; height: 42px; border-radius: 50%; border: 0; font-size: 24px; background: rgba(255,255,255,.2); color: #fff; cursor: pointer; }
 
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,.25); }

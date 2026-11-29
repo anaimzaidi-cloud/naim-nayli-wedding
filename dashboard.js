@@ -10,6 +10,8 @@
   const relLabel = (id) => (C.relations.find((r) => r.id === id) || {}).en || id || '—';
   const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
   const isChecked = (r) => r.checkedIn === true || r.checkedIn === 'TRUE' || r.checkedIn === 'true';
+  const arrivedPax = (r) => (isChecked(r) ? Number(r.arrivedPax) || Number(r.pax) || 0 : 0);
+  const isWalkIn = (r) => r.walkIn === true || r.walkIn === 'TRUE' || r.walkIn === 'true';
   const fmtTime = (iso) => iso ? new Date(iso).toLocaleString('en-MY', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
   let key = localStorage.getItem(KEY_LS) || '';
@@ -34,7 +36,7 @@
     if (busy) return false;
     busy = true;
     try {
-      const res = await API.admin(key, 'admin');
+      const res = await API.admin(key, 'admin', { siteUrl: INVITE_URL });
       if (!res.ok) {
         if (res.error === 'UNAUTHORIZED') {
           $('#app').hidden = true; $('#login').hidden = false;
@@ -63,6 +65,7 @@
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => {
     $$('#tabs button').forEach((x) => x.classList.toggle('active', x === b));
     $$('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+    if (b.dataset.tab === 'photos') loadPhotos();
   }));
   $('#refreshBtn').onclick = () => load().then((ok) => ok && toast('Refreshed'));
 
@@ -82,7 +85,7 @@
 
   // ---------- Render ----------
   function render() {
-    renderOverview(); renderGuests(); renderGroups(); renderCheckin();
+    renderOverview(); renderGuests(); renderGroups(); renderCheckin(); renderReminders();
   }
 
   const barClass = (pct) => (pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '');
@@ -93,14 +96,17 @@
 
   function renderOverview() {
     const rs = data.rsvps, yes = rs.filter((r) => r.attending === 'yes'), no = rs.filter((r) => r.attending === 'no');
-    const pax = sum(yes, (r) => r.pax), checked = sum(yes.filter(isChecked), (r) => r.pax);
+    const pax = sum(yes, (r) => r.pax), checked = sum(rs, arrivedPax);
     const totalCap = sum(C.slots, (s) => data.capacity[s.id]);
+    const reYes = yes.filter((r) => r.reconfirm === 'yes').length, lateNo = rs.filter((r) => r.reconfirm === 'no').length;
+    const walkIns = rs.filter(isWalkIn);
     $('#kpis').innerHTML = [
       ['Responses', rs.length, `${data.groups.length} groups`],
       ['Expected guests (pax)', pax, `${totalCap ? Math.round((pax / totalCap) * 100) : 0}% of ${totalCap} capacity`],
       ['Attending households', yes.length, yes.length ? `avg ${(pax / yes.length).toFixed(1)} pax` : ''],
-      ['Not attending', no.length, ''],
-      ['Checked in (pax)', checked, pax ? `${Math.round((checked / pax) * 100)}% arrived` : '']
+      ['Not attending', no.length, lateNo ? `${lateNo} cancelled after reminder` : ''],
+      ['Reconfirmed', `${reYes}/${yes.length}`, 'households via reminder link'],
+      ['Arrived (pax)', checked, `${pax ? Math.round((checked / pax) * 100) : 0}% of expected · ${sum(walkIns, arrivedPax)} walk-in pax`]
     ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
 
     $('#slotStats').innerHTML = C.slots.map((s) => {
@@ -194,7 +200,7 @@
   ['#fSearch', '#fAttending', '#fSide', '#fSlot', '#fGroup', '#fChecked'].forEach((s) => $(s).addEventListener('input', renderGuests));
 
   $('#exportBtn').onclick = () => {
-    const cols = ['timestamp', 'name', 'phone', 'attending', 'pax', 'side', 'relation', 'group', 'slot', 'message', 'checkedIn', 'checkInTime'];
+    const cols = ['timestamp', 'name', 'phone', 'attending', 'pax', 'side', 'relation', 'group', 'slot', 'message', 'reconfirm', 'reminderSent', 'checkedIn', 'checkInTime', 'arrivedPax', 'walkIn'];
     const rows = filteredGuests().map((r) => cols.map((c) => c === 'slot' ? slotLabel(r.slot) : c === 'group' ? groupName(r.group) : c === 'relation' ? relLabel(r.relation) : r[c]));
     const csv = [cols, ...rows].map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');
@@ -206,11 +212,11 @@
   async function setCheckin(id, value) {
     const r = data.rsvps.find((x) => x.id === id);
     if (!r) return;
-    const prev = [r.checkedIn, r.checkInTime];
-    r.checkedIn = value; r.checkInTime = value ? new Date().toISOString() : '';
+    const prev = [r.checkedIn, r.checkInTime, r.arrivedPax];
+    r.checkedIn = value; r.checkInTime = value ? new Date().toISOString() : ''; r.arrivedPax = value ? r.arrivedPax || r.pax : '';
     renderOverview(); renderGuests(); renderCheckin();
-    const res = await action('checkin', { id, value });
-    if (!res.ok) { [r.checkedIn, r.checkInTime] = prev; render(); }
+    const res = await action('checkin', { id, value, pax: r.arrivedPax || r.pax });
+    if (!res.ok) { [r.checkedIn, r.checkInTime, r.arrivedPax] = prev; render(); }
     else toast(value ? `${r.name} checked in` : `${r.name} unchecked`);
   }
 
@@ -302,20 +308,157 @@
     const yes = data.rsvps.filter((r) => r.attending === 'yes' && (!slot || r.slot === slot));
     const list = yes.filter((r) => !q || (r.name + ' ' + r.phone).toLowerCase().includes(q))
       .sort((a, b) => Number(isChecked(a)) - Number(isChecked(b)) || a.name.localeCompare(b.name));
-    const exp = sum(yes, (r) => r.pax), arrived = sum(yes.filter(isChecked), (r) => r.pax);
-    $('#checkinSummary').innerHTML = `<div>Expected <b>${exp}</b> pax</div><div>Arrived <b>${arrived}</b></div><div>Pending <b>${exp - arrived}</b></div><div>Households <b>${yes.filter(isChecked).length}/${yes.length}</b></div>`;
+    const exp = sum(yes, (r) => r.pax), arrived = sum(yes, arrivedPax);
+    const pendingPax = sum(yes.filter((r) => !isChecked(r)), (r) => r.pax);
+    $('#checkinSummary').innerHTML = `<div>Expected <b>${exp}</b> pax</div><div>Arrived <b>${arrived}</b> pax</div><div>Not yet arrived <b>${pendingPax}</b> pax</div><div>Households <b>${yes.filter(isChecked).length}/${yes.length}</b></div><div>Walk-ins <b>${yes.filter(isWalkIn).length}</b></div>`;
     $('#checkinList').innerHTML = list.map((r) => {
       const done = isChecked(r);
       return `<div class="guest-card ${done ? 'done' : ''}">
-        <div><b>${esc(r.name)}</b><small>${esc(slotLabel(r.slot))} · ${SIDES[r.side] || ''} · ${esc(groupName(r.group))}</small></div>
-        <div style="display:flex;align-items:center"><span class="pax">${r.pax}</span>
-        <button class="btn ${done ? '' : 'primary'}" data-ci="${esc(r.id)}" data-val="${done ? 0 : 1}">${done ? 'Undo' : 'Check in'}</button></div>
+        <div><b>${esc(r.name)}</b>${isWalkIn(r) ? ' <span class="pill">Walk-in</span>' : ''}<small>${esc(r.slot ? slotLabel(r.slot) : '—')} · ${SIDES[r.side] || ''} · ${esc(groupName(r.group))}${done && r.checkInTime ? ' · ' + fmtTime(r.checkInTime) : ''}</small></div>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${done ? `<input class="cap-input" type="number" min="1" max="${C.maxPax}" value="${arrivedPax(r)}" data-arrived="${esc(r.id)}" title="Arrived pax">` : `<span class="pax">${r.pax}</span>`}
+          <button class="btn ${done ? '' : 'primary'}" data-ci="${esc(r.id)}" data-val="${done ? 0 : 1}">${done ? 'Undo' : 'Check in'}</button></div>
       </div>`;
     }).join('') || '<p class="muted">No guests match.</p>';
+    $('#checkinMode').value = data.checkinMode || 'auto';
+    $('#checkinState').textContent = data.checkinOpen ? '● Self check-in is OPEN' : '○ Self check-in is closed';
   }
   ['#cSearch', '#cSlot'].forEach((s) => $(s).addEventListener('input', renderCheckin));
+  $('#checkinMode').addEventListener('change', async (e) => {
+    const res = await action('setCheckinMode', { mode: e.target.value });
+    if (res.ok) { toast('Check-in mode saved'); load(); }
+  });
+  document.addEventListener('change', async (e) => {
+    const id = e.target.dataset && e.target.dataset.arrived;
+    if (!id) return;
+    const r = data.rsvps.find((x) => x.id === id);
+    const pax = Math.min(C.maxPax, Math.max(1, parseInt(e.target.value, 10) || 1));
+    if ((await action('checkin', { id, value: true, pax })).ok) { r.arrivedPax = pax; renderOverview(); renderCheckin(); toast('Arrived pax updated'); }
+  });
+
+  // ---------- Reminders ----------
+  const reminderLink = (r) => INVITE_URL + 'guest.html?id=' + encodeURIComponent(r.id);
+  const reminderText = (r) =>
+    `Assalamualaikum ${r.name},\n\nPeringatan mesra: Majlis Walimatul Urus ${C.groom.short} & ${C.bride.short} pada Sabtu, 5 Jun 2027 di ${C.venue.name}, Sungai Petani.` +
+    (r.slot ? `\nSlot kehadiran anda: ${(C.slots.find((s) => s.id === r.slot) || {}).label?.ms || ''}` : '') +
+    `\n\nMohon sahkan semula kehadiran anda (1 klik):\n${reminderLink(r)}\n\nTerima kasih!`;
+  const reminderState = (r) => (String(r.reminderStatus || '').startsWith('error') ? 'error' : r.reminderSent ? 'sent' : '');
+
+  function renderReminders() {
+    const att = data.rsvps.filter((r) => (r.attending === 'yes' || r.reconfirm === 'no') && !isWalkIn(r));
+    const sent = att.filter((r) => reminderState(r) === 'sent').length, failed = att.filter((r) => reminderState(r) === 'error').length;
+    const reYes = att.filter((r) => r.reconfirm === 'yes').length, reNo = att.filter((r) => r.reconfirm === 'no').length;
+    const pending = att.filter((r) => r.attending === 'yes' && !r.reconfirm && !r.reminderSent && !isChecked(r)).length;
+    $('#reminderKpis').innerHTML = [
+      ['Reminders sent', sent, failed ? `${failed} failed` : ''],
+      ['Waiting to send', pending, 'attending, no reminder yet'],
+      ['Reconfirmed coming', reYes, `${sum(att.filter((r) => r.reconfirm === 'yes'), (r) => r.pax)} pax`],
+      ['Cancelled (late)', reNo, `${sum(att.filter((r) => r.reconfirm === 'no'), (r) => r.pax)} pax freed`],
+      ['No reply yet', att.filter((r) => r.attending === 'yes' && !r.reconfirm).length, '']
+    ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+
+    $('#twilioState').innerHTML = data.twilioConfigured ? '<span class="pill">Twilio connected</span>' : '<span class="pill no">Twilio not set up yet</span>';
+    $('#reminderInfo').textContent = data.twilioConfigured
+      ? (data.reminderTrigger
+        ? `Automatic: reminders go out ${data.reminderDaysBefore} days before the wedding to every attending guest who hasn't reconfirmed. You can also send now.`
+        : 'Twilio is connected. To send automatically, run installReminderTrigger once in Apps Script (see README). Or press "Send reminders now".')
+      : 'Add your Twilio details in Apps Script → Project Settings → Script Properties (see README). Until then, use the WhatsApp buttons below to send reminders manually.';
+    $('#sendRemindersBtn').disabled = !data.twilioConfigured;
+    $('#testReminderBtn').disabled = !data.twilioConfigured;
+
+    const q = $('#rSearch').value.trim().toLowerCase(), f = $('#rFilter').value, side = $('#rSide').value;
+    const list = att.filter((r) =>
+      (!q || (r.name + ' ' + r.phone).toLowerCase().includes(q)) && (!side || r.side === side) &&
+      (!f || (f === 'pending' ? !r.reconfirm : f === 'error' ? reminderState(r) === 'error' : r.reconfirm === f)));
+    $('#reminderTable').innerHTML = `<thead><tr><th>Name</th><th>Phone</th><th class="num">Pax</th><th>Slot</th><th>Side</th><th>Reminder</th><th>Reconfirm</th><th></th></tr></thead><tbody>` +
+      (list.map((r) => `<tr>
+        <td><b>${esc(r.name)}</b></td><td>${esc(r.phone)}</td><td class="num">${r.pax || '—'}</td>
+        <td class="small">${esc(slotLabel(r.slot))}</td><td><span class="pill ${r.side}">${SIDES[r.side] || ''}</span></td>
+        <td class="small">${reminderState(r) === 'error' ? `<span class="pill no" title="${esc(r.reminderStatus)}">Failed</span>` : r.reminderSent ? 'Sent ' + fmtTime(r.reminderSent) : '—'}</td>
+        <td>${r.reconfirm === 'yes' ? '<span class="pill">Coming</span>' : r.reconfirm === 'no' ? '<span class="pill no">Cancelled</span>' : '<span class="muted small">No reply</span>'}</td>
+        <td><a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum(r.phone))}?text=${encodeURIComponent(reminderText(r))}">WhatsApp</a></td>
+      </tr>`).join('') || '<tr><td colspan="8" class="muted">No guests match.</td></tr>') + '</tbody>';
+  }
+  ['#rSearch', '#rFilter', '#rSide'].forEach((s) => $(s).addEventListener('input', renderReminders));
+
+  $('#sendRemindersBtn').onclick = async () => {
+    const n = data.rsvps.filter((r) => r.attending === 'yes' && !r.reconfirm && !r.reminderSent && !isWalkIn(r) && !isChecked(r)).length;
+    if (!n) return toast('Everyone pending has already been reminded');
+    if (!confirm(`Send WhatsApp reminders to ${n} guests now? Twilio charges per message.`)) return;
+    const btn = $('#sendRemindersBtn');
+    btn.disabled = true;
+    let total = 0, failed = 0;
+    try {
+      for (;;) {
+        btn.textContent = `Sending… ${total}/${n}`;
+        const res = await action('sendReminders', {});
+        if (!res.ok) break;
+        total += res.sent; failed += res.failed;
+        if (!res.remaining || !(res.sent + res.failed)) break;
+      }
+      toast(`Sent ${total}${failed ? `, ${failed} failed` : ''}`);
+    } finally { btn.textContent = 'Send reminders now'; btn.disabled = false; load(); }
+  };
+  $('#testReminderBtn').onclick = async () => {
+    const res = await action('testReminder', { phone: $('#testPhone').value });
+    if (res.ok) toast('Test message sent — check your WhatsApp');
+  };
+
+  // ---------- Photos ----------
+  let photos = [];
+  const thumb = (p, w) => p.dataUrl || `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w${w}`;
+  async function loadPhotos() {
+    const res = await action('photosAdmin', {});
+    if (!res.ok) return;
+    photos = res.photos.filter((p) => p.fileId).sort((a, b) => String(b.uploaded || b.timestamp).localeCompare(String(a.uploaded || a.timestamp)));
+    if (res.albumUrl) { $('#albumLink').href = res.albumUrl; $('#albumLink').hidden = false; }
+    renderPhotos();
+  }
+  function renderPhotos() {
+    const f = $('#pFilter').value;
+    const list = photos.filter((p) => !f || p.status === f);
+    const pend = photos.filter((p) => p.status === 'pending').length;
+    $('#photoBadge').textContent = pend; $('#photoBadge').hidden = !pend;
+    $('#photoSummary').textContent = `${photos.length} uploads · ${pend} waiting · ${photos.filter((p) => p.status === 'approved').length} approved · ${photos.filter((p) => p.type === 'video').length} videos`;
+    $('#photoGrid').innerHTML = list.map((p) => `
+      <div class="photo-card ${p.status}">
+        <button class="photo-thumb" data-view="${esc(p.id)}"><img loading="lazy" src="${esc(thumb(p, 400))}" alt="" onerror="this.style.visibility='hidden'">${p.type === 'video' ? '<span class="play">▶</span>' : ''}</button>
+        <div class="photo-meta"><b>${esc(p.name)}</b>${p.table ? ` · Meja ${esc(p.table)}` : ''}<small>${fmtTime(p.uploaded || p.timestamp)}</small>${p.caption ? `<p>${esc(p.caption)}</p>` : ''}</div>
+        <div class="link-cell">
+          ${p.status !== 'approved' ? `<button class="btn sm primary" data-pstatus="approved" data-pid="${esc(p.id)}">Approve</button>` : ''}
+          ${p.status !== 'hidden' ? `<button class="btn sm" data-pstatus="hidden" data-pid="${esc(p.id)}">Hide</button>` : ''}
+          <button class="btn sm danger" data-pdel="${esc(p.id)}">Delete</button>
+        </div>
+      </div>`).join('') || '<p class="muted">Nothing here yet.</p>';
+  }
+  $('#pFilter').addEventListener('input', renderPhotos);
+  $('#photosRefresh').onclick = loadPhotos;
+  $('#approveAllBtn').onclick = async () => {
+    const ids = photos.filter((p) => p.status === ($('#pFilter').value || 'pending')).map((p) => p.id);
+    if (!ids.length) return toast('Nothing to approve');
+    if ((await action('setPhotoStatus', { ids, status: 'approved' })).ok) { toast(`Approved ${ids.length}`); loadPhotos(); }
+  };
+  document.addEventListener('click', async (e) => {
+    const s = e.target.closest('[data-pstatus]');
+    if (s && (await action('setPhotoStatus', { id: s.dataset.pid, status: s.dataset.pstatus })).ok) {
+      photos.find((p) => p.id === s.dataset.pid).status = s.dataset.pstatus; renderPhotos();
+    }
+    const d = e.target.closest('[data-pdel]');
+    if (d && confirm('Delete this upload permanently (moves the file to Drive trash)?') && (await action('deletePhoto', { id: d.dataset.pdel })).ok) {
+      photos = photos.filter((p) => p.id !== d.dataset.pdel); renderPhotos();
+    }
+    const v = e.target.closest('[data-view]');
+    if (v) {
+      const p = photos.find((x) => x.id === v.dataset.view);
+      $('#lbBody').innerHTML = p.type === 'video' && !p.dataUrl
+        ? `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(p.fileId)}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+        : `<img src="${esc(thumb(p, 2000))}" alt="">`;
+      $('#lightbox').hidden = false;
+    }
+  });
+  $('#lbClose').onclick = () => { $('#lightbox').hidden = true; $('#lbBody').innerHTML = ''; };
 
   // ---------- Boot ----------
-  if (key) load(true);
+  if (key) load(true).then((ok) => ok && loadPhotos());
   setInterval(() => { if (!$('#app').hidden && !document.hidden) load(true); }, 60000);
 })();

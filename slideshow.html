@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Slideshow · Naim &amp; Nayli</title>
+  <link rel="icon" href="assets/tile.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    :root { --jade: #1F7A6F; --gold: #C9A24B; --gold-light: #E8D49A; --pink: #E7849F; --maroon: #7A1F3D; --cream: #FBF4E6; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #10201d; color: #fff; font-family: 'Cormorant Garamond', serif; cursor: none; }
+    .bg { position: fixed; inset: 0; background: url(assets/tile.svg) repeat; background-size: 160px; opacity: .18; }
+    .bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 20%, rgba(231,132,159,.5), transparent 50%), radial-gradient(circle at 80% 80%, rgba(63,167,160,.55), transparent 50%); }
+    .slide { position: fixed; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 1.4s ease; padding: 4vh 4vw 12vh; }
+    .slide.show { opacity: 1; }
+    .photo-wrap { position: relative; max-width: 100%; max-height: 100%; display: grid; place-items: center; }
+    .photo-wrap img { max-width: 88vw; max-height: 78vh; border-radius: 18px; border: 6px solid rgba(255,255,255,.85); box-shadow: 0 0 0 2px var(--gold), 0 30px 80px rgba(0,0,0,.6); object-fit: contain; animation: kenburns 9s ease-out forwards; }
+    @keyframes kenburns { from { transform: scale(1.04); } to { transform: scale(1); } }
+    .caption { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); max-width: 70vw; padding: 1.2vh 2.4vw; border-radius: 999px; text-align: center;
+      background: rgba(255,251,244,.18); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border: 1px solid rgba(255,255,255,.4); font-size: 2.6vh; }
+    .caption b { font-family: 'Cinzel', serif; color: var(--gold-light); letter-spacing: .05em; }
+    .wish { max-width: 70vw; text-align: center; padding: 6vh 5vw; border-radius: 36px; background: rgba(255,251,244,.14); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 0 0 2px rgba(201,162,75,.6); }
+    .wish p { font-size: 4.4vh; font-style: italic; margin: 0 0 2vh; line-height: 1.35; }
+    .wish b { font-family: 'Cinzel', serif; color: var(--gold-light); font-size: 2.8vh; letter-spacing: .08em; }
+    .intro { text-align: center; }
+    .intro h1 { font-family: 'Great Vibes', cursive; font-weight: 400; font-size: 16vh; margin: 0; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.4); }
+    .intro h1 em { color: var(--gold); font-style: normal; font-size: .7em; }
+    .intro p { font-family: 'Cinzel', serif; letter-spacing: .4em; font-size: 2.6vh; color: var(--gold-light); }
+    .qr { position: fixed; right: 2.5vw; bottom: 3vh; z-index: 5; text-align: center; background: rgba(255,255,255,.95); color: #222; padding: 1.2vh; border-radius: 16px; border: 3px solid var(--gold); width: 17vh; }
+    .qr svg { width: 100%; height: auto; display: block; }
+    .qr span { font-family: 'Cinzel', serif; font-size: 1.3vh; letter-spacing: .05em; display: block; margin-top: .6vh; }
+    .brand { position: fixed; left: 2.5vw; top: 2.5vh; z-index: 5; font-family: 'Great Vibes', cursive; font-size: 5vh; color: var(--gold-light); }
+    .hint { position: fixed; top: 2vh; right: 2vw; font-size: 1.6vh; opacity: .5; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="brand" id="brand"></div>
+  <div id="stage"></div>
+  <div class="qr" id="qr"></div>
+  <div class="hint" id="hint">Klik untuk skrin penuh</div>
+
+  <script src="config.js"></script>
+  <script src="assets/vendor/qrcode.js"></script>
+  <script src="common.js"></script>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      const C = window.WEDDING, { esc } = Common;
+      const SLIDE_MS = 8000;
+      const names = `${esc(C.groom.short)} <em>&amp;</em> ${esc(C.bride.short)}`;
+      document.getElementById('brand').innerHTML = names;
+      document.getElementById('qr').innerHTML = Common.qrSvg(Common.siteBase() + 'photos.html', 4) + '<span>IMBAS · KONGSI GAMBAR</span>';
+      const hint = document.getElementById('hint');
+      hint.onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      document.addEventListener('fullscreenchange', () => { hint.hidden = !!document.fullscreenElement; });
+
+      let items = [], idx = 0, seen = new Set();
+      const thumb = (p) => p.dataUrl || `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w1920`;
+
+      async function refresh() {
+        try {
+          const [ph, pub] = await Promise.all([API.photos(), API.publicData('')]);
+          const photos = (ph.photos || []).filter((p) => p.type === 'image');
+          const wishes = (pub.wishes || []).slice(0, 40);
+          // Interleave: 3 photos then 1 wish; newest photos first time they appear
+          const list = [{ kind: 'intro' }];
+          let w = 0;
+          photos.forEach((p, i) => {
+            list.push({ kind: 'photo', p });
+            if (i % 3 === 2 && wishes[w]) list.push({ kind: 'wish', w: wishes[w++] });
+          });
+          while (w < wishes.length && w < 8) list.push({ kind: 'wish', w: wishes[w++] });
+          const fresh = photos.filter((p) => !seen.has(p.id));
+          fresh.forEach((p) => seen.add(p.id));
+          items = list;
+          if (fresh.length && items.length > 1 && idx > 0) idx = items.findIndex((x) => x.p && x.p.id === fresh[0].id) - 1; // show new uploads next
+        } catch (e) { console.error(e); }
+      }
+
+      function render(item) {
+        if (item.kind === 'photo') {
+          return `<div class="photo-wrap"><img src="${esc(thumb(item.p))}" alt=""></div>` +
+            `<div class="caption"><b>${esc(item.p.name)}</b>${item.p.caption ? ' · ' + esc(item.p.caption) : ''}</div>`;
+        }
+        if (item.kind === 'wish') return `<div class="wish"><p>“${esc(item.w.message)}”</p><b>— ${esc(item.w.name)}</b></div>`;
+        return `<div class="intro"><h1>${names}</h1><p>05 · 06 · 2027</p></div>`;
+      }
+
+      function next() {
+        if (!items.length) return;
+        idx = (idx + 1) % items.length;
+        const stage = document.getElementById('stage');
+        const el = document.createElement('div');
+        el.className = 'slide';
+        el.innerHTML = render(items[idx]);
+        const img = el.querySelector('img');
+        const show = () => {
+          stage.appendChild(el);
+          requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+          [...stage.children].slice(0, -1).forEach((old) => { old.classList.remove('show'); setTimeout(() => old.remove(), 1500); });
+        };
+        if (img) { img.onload = show; img.onerror = () => next(); } else show();
+      }
+
+      refresh().then(() => { idx = -1; next(); setInterval(next, SLIDE_MS); });
+      setInterval(refresh, 45000);
+    })();
+  </script>
+</body>
+</html>

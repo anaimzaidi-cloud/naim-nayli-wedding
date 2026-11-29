@@ -32,7 +32,10 @@
       wishes: 'Ucapan Tetamu', no_wishes: 'Jadilah yang pertama menghantar ucapan.',
       contact: 'Hubungi', thanks: 'Kehadiran dan doa restu anda amat kami hargai.',
       nav_home: 'Utama', nav_date: 'Tarikh', nav_location: 'Lokasi', nav_contact: 'Hubungi',
-      cal_title: 'Walimatul Urus {g} & {b}'
+      cal_title: 'Walimatul Urus {g} & {b}',
+      qr_title: 'QR Kehadiran Anda',
+      qr_note: 'Pada hari majlis, imbas QR di pintu masuk atau tunjukkan QR ini kepada petugas. Simpan tangkapan skrin.',
+      qr_open: 'Buka pautan peribadi'
     },
     en: {
       walimah: 'Wedding Reception', to: 'To', guest_default: 'Our Honoured Guest', open: 'Open Invitation',
@@ -61,7 +64,10 @@
       wishes: 'Guest Wishes', no_wishes: 'Be the first to send your wishes.',
       contact: 'Contact', thanks: 'Your presence and prayers are deeply appreciated.',
       nav_home: 'Home', nav_date: 'Date', nav_location: 'Location', nav_contact: 'Contact',
-      cal_title: 'Wedding of {g} & {b}'
+      cal_title: 'Wedding of {g} & {b}',
+      qr_title: 'Your Attendance QR',
+      qr_note: 'On the day, scan the QR at the entrance or show this QR to our usher. Save a screenshot.',
+      qr_open: 'Open personal link'
     }
   };
 
@@ -211,6 +217,13 @@
     $('#doneSlot').hidden = !yes;
     $('#doneSlot').textContent = yes && s ? L(s.label) : '';
     $('#slotIcsBtn').hidden = !yes;
+    // Personal QR: usher can scan it at the entrance; the link also lets the guest reconfirm later
+    const showQr = yes && m.id && window.qrcode;
+    $('#myQr').hidden = !showQr;
+    if (showQr) {
+      $('#myQrCode').innerHTML = Common.qrSvg(Common.guestUrl(m.id));
+      $('#myQrLink').href = Common.guestUrl(m.id);
+    }
   }
 
   function showDone(show) {
@@ -307,27 +320,8 @@
     setAttendingUI(); renderSlots();
   }
 
-  // ---------- Malaysian phone (+60) formatting ----------
-  // Digits after +60, e.g. "0123456789" / "+60123456789" / "12-345 6789" -> "123456789"
-  const myDigits = (v) => String(v || '').replace(/\D/g, '').replace(/^(60|0)+/, '').slice(0, 10);
-  function formatMY(v) {
-    const d = myDigits(v);
-    if (!d) return '';
-    // Mobile: 1X-XXX XXXX, or 11-XXXX XXXX. Landline: area code (1 digit, 2 for 8X Sabah/Sarawak) - XXX XXXX
-    const head = d[0] === '1' || d[0] === '8' ? 2 : 1;
-    const mid = d.startsWith('11') ? 4 : 3;
-    const a = d.slice(0, head), b = d.slice(head, head + mid), c = d.slice(head + mid, head + mid + 4);
-    return a + (b ? '-' + b : '') + (c ? ' ' + c : '');
-  }
-  F.phone.addEventListener('input', (e) => {
-    const el = e.target;
-    // Keep the caret after the same number of digits it was after before formatting
-    const digitsBefore = myDigits(el.value.slice(0, el.selectionStart)).length;
-    el.value = formatMY(el.value);
-    let pos = 0, seen = 0;
-    while (pos < el.value.length && seen < digitsBefore) { if (/\d/.test(el.value[pos])) seen++; pos++; }
-    el.setSelectionRange(pos, pos);
-  });
+  const { formatMY, myDigits } = Common;
+  Common.attachPhone(F.phone);
 
   const showError = (msg) => { const el = $('#formError'); el.textContent = msg; el.hidden = !msg; };
 
